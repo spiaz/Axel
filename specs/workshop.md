@@ -1,31 +1,26 @@
-# From registration to the family schedule
+# Weekly planning workshop
 
-Allow 30 minutes with the registration and planning teams. Use the SE15
-source material privately. Keep the resulting repository fixtures synthetic.
+Allow 30 minutes with the planning, coaching and registration teams.
+Use Glisse v1 to illustrate venues, groups and constraints. Create a
+synthetic week directly in Planner. Keep personal records outside Git.
 
-**Exercise.** Pick two skaters in the same group and package with different
-selections. Trace a Tuesday slot and a Wednesday slot through to each
-approved schedule. Include a skater who selected both as a control.
-
-## Questions to resolve
-
-| Time | Walkthrough | Decision |
+| Time | Walkthrough | Outcome |
 | --- | --- | --- |
-| 5 min | Compare the two versions of the weekly grid. Trace an activity missing from one tab and a changed private lesson to what families received. | Q01 · How do staff recognise the approved version? |
-| 10 min | Read the seasonal selections, including blanks, colours and replacements. Follow a slot shown in two venue columns and a multi-group session. | Q02–Q03 · Who attends after a move, merge or split? |
-| 10 min | Move a session, add a shared private lesson and identify a legitimate rink overlap and a conflict. | Q05–Q06 · What confirms a CP and what blocks publication? |
-| 5 min | Trace a parent link and its revocation independently of the skater's registration. | Q04 · Which source owns the link and who can verify it? |
+| 8 min | Give two skaters the same group and a 2 ice / 2 off-ice package. Offer three ice sessions. Swap one day at the limit. Repeat with a 4 / 2 package and with no choices recorded. | Q02 · Decide whether declarations are required, what counts towards each allowance and when a change is allowed. |
+| 6 min | Move, combine and split sessions. Let a move create a new conflict. Leave a split unanswered. | Q03 · Define defaults, exceptions and which skaters need to act. |
+| 6 min | Share ice between a group and a CP. Try one coach with two groups, resurfacing and a short transfer between facilities. | Q06 · Classify blocks, warnings and permitted sharing. Identify capacity and travel-time inputs. |
+| 5 min | Trace an account link, an individual group lookup and a revocation. Compare what a linked parent and a teammate may see. | Q04, Q08, Q09 · Agree on identity sources, access administration and allowed fields. |
+| 5 min | Correct and release the week with and without an approval gate. Inspect an already open family view. | Q07, Q10 · Identify who can release, how urgent changes work and how to verify the five-minute target. |
 
 ## Expected outcome
 
-Agree on one approved reference week and expected participant IDs before
-and after a change. Include synthetic account links, group, selected slot,
-validity, session ID, time, venue, exception reason and publication state.
-Validate membership as well as totals. Two skaters can trade slots without
-changing the headcount.
+Keep a synthetic reference week with expected skater IDs, groups, package
+allowances, choices, times, venues and assignments before and after each
+change. Mark unknown choices explicitly. Compare identities as well as totals.
 
-Repeat the correction with the current workflow and Planner. Record elapsed
-time, help required, duplicate entry and missed errors. Staff should be able
-to publish the correct result without direct database intervention.
+Record elapsed time, help required, duplicate entry and errors missed.
+Staff should be able to publish without direct database intervention.
+Schedule a separate operational review for retention, backups, deployment
+and recovery (Q10–Q11).
 
-[Decision register](open-questions.md) · [Synthetic test](acceptance-scenario.md)
+[Decision register](open-questions.md) · [Acceptance scenario](acceptance-scenario.md)

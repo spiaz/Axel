@@ -1,36 +1,39 @@
-# Open decisions
+# Decision register
 
-These questions describe what needs validation. The suggested reviewers
-can provide evidence. They have not been assigned operational ownership.
-Use synthetic data for local work while the club confirms its rules.
+The IDs below remain stable as questions are resolved. Confirmed rules
+reflect the project brief. Proposed defaults are test assumptions. No club
+staff responsibilities have been assigned here.
 
-## P0 · Validate the personalised schedule
+## P0 · Validate personalisation and conflict handling
 
-| ID | Decision | Suggested reviewer and evidence | Provisional handling |
+| ID | Status | What is settled | Remaining decision or evidence |
 | --- | --- | --- | --- |
-| Q01 | Which weekly tab or revision is approved? What distinguishes a working copy? | Planner and project lead trace a changed activity and CP to the version sent to families. | Require explicit source selection and approval. |
-| Q02 | What do marks, blanks, colours, packages and replacement slots mean? When does a replacement apply? | Registration and planning staff reconstruct two schedules for the same group and package. | Keep ambiguous choices unresolved. |
-| Q03 | How are moves, merges, splits, duplicated venue columns and individual swaps handled? | Planner and coaches supply expected participant IDs before and after a correction. | Use stable session IDs and explicit exceptions. |
-| Q04 | Which system owns skater IDs, authorised account links, registrations and revocations? How are namesakes and multiple disciplines handled? | Administration supplies a synthetic export with stable cross-system IDs. | Preconfigure links. Never join by name alone. |
-| Q05 | Who confirms CPs? What distinguishes available, unnamed and shared assignments? | Coaches show an availability, a confirmed CP and one without a named skater. | Include only confirmed assignments in commitments. |
-| Q06 | Which overlaps block publication? When can rinks or coaches be shared? What sets capacity and travel time? | Technical staff classify three valid and three invalid cases, including resurfacing. | Use the [proposed editor rules](planning-editor.md). |
+| Q01 | Resolved | Glisse v1 holds the official schedule today. Planner creates future weeks independently. Existing material informs venues, groups and constraints. | No need to choose a spreadsheet tab. Approval policy belongs to Q07. |
+| Q02 | Partial | A seasonal package sets separate weekly ice and off-ice limits. Families can switch days within those limits. | Decide whether to require declarations, allow changes until a cutoff, and count choices, attendance, CPs, independent practice, cancellations and make-ups. Test a swap at quota. |
+| Q03 | Partial | A move carries choices forward. Combined groups share a resource. A split offers another time. | What happens before a family chooses after a split, or when a move causes a clash or crosses weeks? Check expected schedules with coaches. |
+| Q04 | Open | No stable skater identifier is available to the project yet. | Identify authoritative IDs, registrations, account links and revocations. Cover namesakes, multiple disciplines and a synthetic export. Never match by name alone. |
+| Q05 | Resolved for POC | Coaches offer weekly CP slots. Skaters request them and coaches confirm. Free means unassigned. Individual and semi-private lessons have one coach and one or several skaters. | Model confirmed assignments in the POC. Booking automation is deferred. Counting and visibility belong to Q02 and Q09. |
+| Q06 | Partial | Capacity varies by coach, experience and rink. CPs can coexist with group training. The usual gap is 15 minutes. Same-group transfers between facilities warrant a warning only. | Confirm multi-group supervision by a coach, blocking overlaps, capacity rules and transfer estimates. Classify actual examples before enforcing rules. |
+
+See [weekly preparation](weekly-preparation.md), [editor checks](planning-editor.md)
+and the [workshop guide](workshop.md).
 
 ## P1 · Before a family pilot
 
-| ID | Decision | Suggested reviewer and outcome |
-| --- | --- | --- |
-| Q07 | Where does staff edit each week during migration? Can the editor approve? Who corrects urgent changes? | Planning team agrees on a single editing source, release responsibility and recovery procedure. |
-| Q08 | Who invites, links and revokes? Can minors sign in? How are accounts recovered? | Administration defines roles, email code or link, delivery provider and revocation cases. |
-| Q09 | Who can see a club overview, shared CP participants, available CPs, independent practice, coaches and facility information? | Club and families review example responses for each role, including offline data. |
-| Q10 | How fast should a change appear? How long may offline data remain available? | Club and families agree on refresh, last-sync display, expiry and revocation behaviour. |
-| Q11 | Who runs environments, releases, migrations and recovery? Which routes serve families and staff? | Technical team confirms versions, HTTPS endpoints, maintenance access and a synthetic restore exercise. |
+| ID | Status | What is settled | Remaining decision or evidence |
+| --- | --- | --- | --- |
+| Q07 | Partial | Planner replaces Sheets. Keep an optional publication gate. | Decide when it applies, who approves, whether an editor can release and who handles urgent corrections and recovery. See [publication](publication.md). |
+| Q08 | Open | [F1](authentication-and-access.md) defines family links and staff permissions. | Who invites, links and revokes? Can minors sign in? Decide account recovery, email code or link and delivery provider. |
+| Q09 | Partial | Group schedules and individual skater views within one's own groups are in scope. | Confirm permitted fields, membership scope for parents with multiple children, CP names and availability, independent practice, coach and facility details, and offline visibility. |
+| Q10 | Partial | Published changes available immediately with a five-minute online display target. Planning retained three months. Personal data retained three years after the club relationship ends. | Agree on retention start events, overlapping records, deletion, backups, offline expiry and last-sync display. See [F5](family-schedule.md). |
+| Q11 | Open | The deployment outline remains provisional. | Assign responsibility for environments, releases, migrations and recovery. Confirm versions, routes, HTTPS, maintenance access and a synthetic restore exercise. |
 
 ## P2 · Before expanding scope
 
-| ID | Decision | Suggested reviewer and outcome |
+| ID | Status | Decision and evidence |
 | --- | --- | --- |
-| Q12 | Which changes warrant alerts, for whom and through which channels? | Staff and families review moved, removed and cancelled examples and duplicate suppression. |
-| Q13 | What data belongs to Sheets, Cogito-Sport, Visual Planning or BDNS/J+S? Which interfaces are available and authorised? | Application owners provide sample exchanges, update frequency and ownership for each dataset. |
-| Q14 | Which services come next, at what operational cost? | The technical committee reviews trial results, support effort, responsibilities and budget before replacing tools. |
+| Q12 | Open | Which changes warrant alerts, for whom and through which channels? Review moved, removed and cancelled examples and duplicate suppression. |
+| Q13 | Open | Which systems own registrations and other data? Confirm authorised exchanges with Cogito-Sport, Visual Planning and BDNS/J+S, including sample data, update frequency and ownership. |
+| Q14 | Open | Which services come next, at what operational cost? Review trial results, support effort, responsibilities and budget. |
 
-[Workshop guide](workshop.md) · [Feature index](README.md)
+[Feature index](README.md) · [Synthetic test](acceptance-scenario.md)

@@ -6,32 +6,34 @@ the planner, API and Glisse belongs in one specification.
 
 ## Glisse v2 proof of concept
 
-The club wants to test whether staff can correct and publish a week without
+The project tests whether staff can correct and publish a week without
 technical help and whether families can rely on the resulting schedule.
-The decisive case is two skaters in the same group with different selected
-slots. Move one slot and check exactly whose schedule changes.
+Glisse v1 is the current official schedule. Planner replaces Sheets for
+authoring. A seasonal package limits weekly ice and off-ice lessons separately.
+Families can choose different days within those limits. Move a chosen lesson
+and check exactly whose personal schedule changes.
 
 | Feature | Outcome |
 | --- | --- |
-| [F1 · Authentication and access](authentication-and-access.md) | Accounts can read only the skater schedules they are authorised to see. |
-| [F2 · Weekly preparation](weekly-preparation.md) | Staff can explain why a skater is expected at a session. |
+| [F1 · Authentication and access](authentication-and-access.md) | Distinguish private family access from browsing within authorised groups. |
+| [F2 · Weekly preparation](weekly-preparation.md) | Separate eligible alternatives, known weekly choices and confirmed assignments. |
 | [F3 · Editing and conflicts](planning-editor.md) | Staff can correct a draft and resolve invalid overlaps. |
-| [F4 · Approval and publication](publication.md) | One explicit approval releases a consistent week and its participants. |
-| [F5 · Personal and family schedules](family-schedule.md) | Each family sees its published group sessions and assigned private lessons. |
+| [F4 · Approval and publication](publication.md) | Release a consistent week with an optional approval gate. |
+| [F5 · Personal and family schedules](family-schedule.md) | Show personal plans, eligible options and group views separately. |
 
-**Status.** The two POC goals and the access decisions in F1 are established.
-The workflows, acceptance criteria and examples are proposals for validation.
-The [decision register](open-questions.md) identifies unresolved club rules.
-Use the [workshop guide](workshop.md) to agree on expected outcomes, then
-run the [synthetic acceptance scenario](acceptance-scenario.md) against them.
+**Status.** The [decision register](open-questions.md) distinguishes confirmed
+rules from unresolved details. The workflows and acceptance checks describe
+the proposed trial. Weekly declarations by families and a separate approval
+step remain optional design choices. Use the [workshop guide](workshop.md) to
+validate the [synthetic acceptance scenario](acceptance-scenario.md).
 
 ## What changes from Glisse v1
 
 | Existing behaviour | Proposed behaviour for the POC |
 | --- | --- |
-| Staff transcribe a weekly PDF, check the data and replace the target week's events. | Stage structured input as a draft. Keep the previous approved revision available until publication succeeds. |
-| An email allowlist grants access to published weeks. The browser derives names and filter choices from the schedule. | Axel returns only authorised profiles and activities. A filter can narrow the response. |
-| Skater matching looks at named private lessons. Selected groups widen the results and the coach filter narrows them. | Compute actual participation from chosen slots, assignments and weekly exceptions. Support skaters with no private lessons. |
+| Staff transcribe a weekly PDF, check the data and replace the target week's events. | Author a draft directly in Planner. Keep the previous revision visible until publication succeeds. |
+| An email allowlist grants access to published weeks. The browser derives names and filter choices from the schedule. | Axel applies separate permissions for private calendars and individual group views. |
+| Skater matching looks at named private lessons. Selected groups widen the results and the coach filter narrows them. | Show known choices and confirmed assignments. Membership alone cannot determine attendance. |
 | A single card can combine multiple groups, coaches and private lessons. | Resolve each assignment independently before combining information for display. |
 | Free private lessons and independent practice can be displayed. | Keep optional opportunities separate from confirmed commitments. |
 
@@ -44,8 +46,8 @@ See [F5](family-schedule.md) for the initial online scope.
 
 Use one synthetic week, two releases and a second week as an isolation check.
 Compare the manual planning workflow with Planner on the same correction.
-The operational spreadsheets and discussion paper informed the questions
-below. Keep personal records, source documents and private links outside Git.
+Existing material informs venue, group and constraint discovery.
+Keep personal records, source documents and private links outside Git.
 
 Self-service private lesson booking is outside the POC. Suggested follow-up
 work includes invitations, targeted alerts, calendar subscriptions and PDF

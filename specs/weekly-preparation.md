@@ -1,59 +1,66 @@
 # F2 · Weekly preparation and participation
 
-**Goal.** For every skater on a weekly session, staff can explain which
-selection or explicit assignment put them there. For every selected slot
-missing from the week, staff can explain what happened to it.
+## Confirmed rules
 
-## Observations from the planning workflow
+A skater chooses a seasonal package (forfait). It sets separate weekly
+allowances for ice and off-ice lessons. For example, one package allows
+two ice and two off-ice lessons, another four ice and two off-ice lessons.
+The group determines which sessions are offered to the skater. A package
+does not bind the skater to particular days.
 
-Seasonal records are organised by group. They distinguish packages, ice
-and off-ice periods, private lesson availability and independent practice.
-Package letters have different meanings across groups. Occupancy summaries
-are derived from seasonal selections. The weekly grid can combine coaches,
-groups, private lessons and maintenance. Multiple tabs can describe the
-same week differently. A grid alone cannot establish approval or attendance.
+Skaters or parents choose among the available lessons and can change days
+within the weekly allowances. A choice may be made outside the application
+today. Requiring an advance declaration in Glisse is under consideration.
 
-## Proposed domain model
+| Change to the offer | Effect on the family |
+| --- | --- |
+| Move an existing session | Its skaters follow it automatically. Update time and venue without a new choice or extra lesson. |
+| Combine groups | The groups share space or ice. Preserve each group's participants and choices. Sharing a resource does not enrol one group in another group's lesson. |
+| Split a session | Families can choose another offered time within the schedule and quota. Do not assign everyone to both sessions. The default for an existing choice needs a decision. |
+
+## Proposed model
 
 | Concept | Meaning |
 | --- | --- |
-| Account and skater | The viewer and the subject of a schedule. See [F1](authentication-and-access.md). |
-| Seasonal registration | Skater, season, discipline, group, package and validity dates. A skater may have several registrations. |
-| Selected slot | A recurring period chosen under a registration. Keep a stable reference when the weekly time changes. |
-| Weekly session | One occurrence with its own identity, date, start, end, venue, activity, coaches and groups. |
-| Participation | A skater expected at a session, with its origin and any approved exception. Distinct from actual attendance. |
-| Resource or closure | A rink, off-ice space, coach or operational block. Resurfacing can reserve ice without participants. |
-| Publication | An approved revision containing sessions and their resolved participants. Access links remain live. |
+| Seasonal registration | Skater, season, group memberships, discipline, package and validity dates. Keep the viewer separate from the skater as in [F1](authentication-and-access.md). |
+| Weekly allowance | A limit for each lesson category, scoped to the skater and week. Package labels alone are insufficient across groups or seasons. |
+| Weekly session | A stable occurrence ID, eligible groups, activity, time, facility, rink or room and coaches. A shared resource may host several distinct sessions. |
+| Eligibility | The published options available to the skater under the group and activity rules. |
+| Planned participation | A recorded weekly choice or confirmed assignment with its origin. Unknown intentions remain unknown. A full list of options is not a personal commitment list. |
+| Attendance | What actually happened. Attendance capture is outside this trial. |
+| Publication | A revision of the club offer and staff assignments. Family choices have their own lifecycle. See [F4](publication.md). |
 
-## Proposed flow
+## Proposed flow and acceptance criteria
 
-1. Open a blank week or a working copy. Start with structured synthetic data.
-   If a spreadsheet is used, take a read-only snapshot identified by source,
-   tab and revision or fingerprint. Keep source references available to staff.
-2. Match occurrences to selected slots. A merged session can cover several
-   slots. A split requires an explicit assignment for each affected skater.
-   Staff can supply a confirmed weekly roster when no recurring slot applies.
-3. For each active session, combine valid slot selections, confirmed direct
-   assignments and weekly additions. Apply explicit exclusions. Deduplicate
-   by skater and session. Flag contradictory instructions for staff resolution.
-4. Review missing choices, ambiguous identities, unmatched periods and
-   exceptions. Staff can identify a replacement, cancellation or correction.
-   Retain the reason for each exception before [editing](planning-editor.md).
+1. Staff create the week's offer in [Planner](planning-editor.md). Use
+   synthetic registrations and choices for the trial. A published schedule
+   can exist without advance declarations from every family.
+2. Show confirmed assignments and known choices separately from eligible
+   alternatives in [Glisse](family-schedule.md). When there are no declarations,
+   show options without claiming that the athlete will attend all or none.
+3. To trial a change of day, replace a choice in one operation. Count distinct
+   active selections in each category after the change. At the ice limit,
+   allow an eligible ice-for-ice swap and reject an extra ice choice even
+   when off-ice allowance remains. A rejected change leaves the original intact.
+4. Two parents acting for the same skater share one set of choices and
+   allowances. Retrying or concurrently submitting changes cannot duplicate
+   a selection or exceed the allowance. These checks apply to the proposed
+   declaration feature, never to the number of sessions staff may offer.
+5. Reconcile choices by session identity when a revision changes. A move
+   retains participation. Flag new conflicts for review. A cancelled session
+   drops out of active plans. Flag a split with an unresolved choice, show
+   alternatives and avoid counting both. See [Q02–Q03](open-questions.md)
+   for counting rules and unresolved exceptions.
 
-## Proposed acceptance criteria
+## Private lessons (CP)
 
-- Two skaters in the same group and package can receive different schedules.
-  A blank field remains unresolved until its meaning is known. Neither a
-  name nor an approximate time alone can establish identity.
-- A skater selected through two slots merged into one session appears once.
-  A split session does not automatically enrol everyone in both halves.
-- Separate athlete availability, coach availability, eligibility and
-  confirmed assignment. A private lesson (CP) appears only when assigned.
-  A shared CP can have multiple participants.
-- Re-importing the same snapshot creates no duplicates. A changed source
-  produces a reviewable difference and preserves pending staff changes.
-- Unresolved required assignments prevent publication. Reconcile participant
-  IDs with the expected roster, since equal counts can hide swapped skaters.
+Coaches offer weekly time slots. A free slot has no assignment. Skaters
+request a lesson and the coach confirms it. An individual CP pairs a coach
+with one skater. A semi-private CP pairs a coach with several skaters.
+A request alone does not create a confirmed lesson.
 
-Choose one editing source per week during transition. The proposed trial
-does not write back to the source sheets. See [Q01–Q05 and Q07](open-questions.md).
+For the trial, staff can represent free slots and record coach-confirmed
+assignments. Only a confirmed assignment is a personal commitment. A missing
+name in old source material alone does not establish availability. Keep
+self-service requests and confirmations outside the POC. Whether CPs and
+independent practice consume package allowances remains open.

@@ -1,39 +1,50 @@
 # F3 · Planning editor and conflicts
 
-**Goal.** Authorised staff can make a last-minute correction, understand a
-conflict and publish a valid week without a developer or database access.
+## Confirmed direction
+
+Planner replaces Sheets for authoring. Glisse v1 is the official reference
+for the current published schedule. Use existing schedules to understand
+rooms, rinks, groups and constraints. The new workflow must work without
+a spreadsheet import, a tab selection or a spreadsheet write-back.
+
+Capacity depends on the coach, skater experience and rink. A private lesson
+can run during group training. Keep simultaneous supervision of several
+groups by one coach representable pending confirmation. The club has yet
+to decide which overlaps prevent publication.
 
 ## Proposed flow
 
-Select the Monday–Sunday week in Europe/Zurich, then a day and resource.
-Create, move, edit or cancel a session. Assign groups, coaches, individual
-skaters or shared private lessons. Keep each activity's own times, even
-when displayed on a 15-minute grid. Retain the session ID when moving it.
+Select a Monday–Sunday week in Europe/Zurich and create a draft. Choose a
+day, facility and resource. For example, distinguish Vaudoise aréna,
+Montchoisi and Pontaise from the individual rinks and rooms at those sites.
+Assign groups, coaches and private lessons. Create, move, combine, split or
+cancel sessions using the [participation rules](weekly-preparation.md).
 
-A draft can contain unresolved issues. Planner lists the sessions, fields
-and overlapping time interval involved, with a way to jump to each problem.
-Staff can correct it without losing unrelated work and review the result
-before [publication](publication.md).
+Keep each activity's own times, even on a 15-minute grid. Save unresolved
+issues in the draft. Display the affected sessions, time window and reason
+for each issue. Let staff jump to the relevant fields, fix them and review
+the result without losing unrelated work.
 
-## Proposed rules for the synthetic trial
+## Validation in the synthetic trial
 
-| Situation | Outcome |
+| Situation | Handling |
 | --- | --- |
-| End at or before start, date outside the selected week, unresolved required participant | Block publication and identify the field. |
-| Same skater or coach assigned to incompatible overlapping sessions | Block. Check whether a single session serves multiple groups. |
-| Training overlaps resurfacing on the same ice | Block. Other rinks remain available. |
-| Parallel groups or CPs on shared ice | Allow confirmed sharing. Check known capacity and flag unknown constraints for review. |
-| One session ends exactly when another starts | Allow adjacent intervals. Review transfer times between venues separately. |
-| Package discrepancy or a highlighted occupancy threshold | Warn and explain. A colour alone does not establish a hard limit. |
+| End at or before start, date outside the week, missing required assignment | Proposed structural error. Block release until fixed. An explicitly free CP needs no participant. |
+| Same skater in two incompatible confirmed lessons or a session during resurfacing on its rink | Proposed blocking examples for tests only. An overlap between two unchosen alternatives is not a personal conflict. |
+| One coach serving several groups | Allow modelling shared supervision. Flag for review until the rule is confirmed. |
+| Several groups or CPs sharing the ice | Permit parallel use. Assess capacity in context. Flag missing capacity information. Never impose blanket rink exclusivity. |
+| Short gap between lessons | The usual gap is 15 minutes. Use it as a planning reference, not a universal minimum. |
+| Same group changes facilities | Check available travel time against the applicable transfer estimate. Warn without blocking. If no estimate is known, flag it for review. |
 
 ## Proposed acceptance criteria
 
-- A 16:30–17:30 off-ice activity retains its actual times even on a row
-  labelled 16:00–16:45. Two sessions starting at 10:00 can end separately.
-- Two compatible sessions may share a rink and time. The system can still
-  detect an incompatible skater or coach assignment across different venues.
-- Cancelling a session removes its active resource conflict. The original
-  occurrence remains identifiable in the publication comparison.
-- Axel reruns blocking checks at publication, including for direct API calls.
-
-See [Q03, Q05–Q07](open-questions.md) for the club's actual conflict rules.
+- An off-ice activity from 16:30 to 17:30 retains its actual times even
+  on a row labelled 16:00–16:45. Two activities may start together and
+  finish at different times.
+- A group class and a CP sharing a rink do not cause an automatic block.
+  Changing coach, level or rink can change the applicable capacity.
+- Given a synthetic transfer estimate of 20 minutes, a 15-minute gap between
+  facilities for the same group raises a warning and still permits release.
+- Cancelling a session removes its active resource conflict. Axel repeats
+  configured blocking checks on [publication](publication.md), including
+  direct API calls. See [Q06](open-questions.md) for outstanding policy.
