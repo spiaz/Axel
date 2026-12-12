@@ -14,3 +14,12 @@
   database before applying them to a hosted environment.
 - If a service uses Python, create its virtual environment as `.venv` inside
   the service directory and keep its dependency manifest and lockfile there.
+
+## Contributing
+
+- Start each change on a topic branch created from an up-to-date `main`.
+- Commit and push your changes to the topic branch, then open a pull request
+  targeting `main`. Describe the change and how you verified it.
+- Push review fixes to the same branch. Merge through the pull request once it
+  satisfies the repository rules. `main` is protected against direct pushes,
+  force pushes, and deletion.
