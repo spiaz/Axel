@@ -7,12 +7,36 @@ in their own groups. Weekly lesson choices are flexible within each
 skater's [package allowances](weekly-preparation.md). The club's published
 schedule remains read-only for families.
 
+## Usual days and weekly changes
+
+A skater or authorised parent can save preferred training days once for
+that skater. Each published week, Glisse suggests eligible lessons matching
+those days within the separate ice and off-ice allowances. Families can
+change one week without editing the recurring preferences. Declaring an
+intention to attend is optional during the POC.
+
+### Proposed behaviour
+
+- Label suggestions separately from declared choices and confirmed lessons.
+  A suggestion neither reserves a place nor counts as declared attendance.
+  If several sessions match ambiguously, show the alternatives for selection.
+- A weekly change takes precedence over the usual days for that week only.
+  In the active plan, replace the original suggestion instead of adding a
+  second lesson. Preview remaining allowances before saving. Changing
+  the recurring days requires a separate explicit action.
+- Preserve weekly changes across a refresh or republication. A chosen
+  session follows a move by ID. If it is cancelled or split, flag the change
+  and show eligible alternatives without silently choosing a replacement.
+- Families can browse and use suggestions without declaring intentions.
+  Keep undeclared plans out of declared participant counts. Actual
+  attendance remains separate.
+
 ## Proposed views
 
 | View | Contents |
 | --- | --- |
-| My week | Known weekly choices and confirmed assignments for each linked profile. Combine the family by default and allow selecting one skater. |
-| Available lessons | Eligible alternatives by day, shown separately from commitments. If declarations are enabled, preview the swap and resulting ice and off-ice balances before confirmation. |
+| My week | Suggestions, weekly changes and confirmed assignments labelled for each linked profile. Combine the family by default and allow selecting one skater. |
+| Available lessons | Eligible alternatives by day, shown separately from commitments. Preview the swap and resulting ice and off-ice balances before confirmation. |
 | Groups | Group schedule and an individual skater view within authorised groups. Use a separate, limited response. The permitted individual details and scope across multiple children remain open. |
 
 Open the current week in Europe/Zurich. Offer today, previous and next

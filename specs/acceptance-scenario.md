@@ -1,8 +1,8 @@
 # End-to-end acceptance scenario
 
 Proposed manual checks for [F1–F5](README.md). All assignments are synthetic.
-Run the core publication scenario with preconfigured choices. Run the
-declaration exercise separately while the product decision remains open.
+Run the core publication scenario with preconfigured choices. Exercise
+optional declarations separately using the same synthetic profiles.
 
 ## Setup
 
@@ -56,6 +56,21 @@ declaration exercise separately while the product decision remains open.
 | P2 | T for A | Moved T for A, P for A | No B identifier or name in this response, even on the shared CP. |
 | P3 | T and M for C | Moved T and unchanged M for C | No P and no names of A or B in this response. |
 | D | H | None | Cancellation visible, week still published. |
+
+## Usual days and one-week changes
+
+In a separate run, start with C's two-ice package and no recorded choices.
+Offer Tuesday, Wednesday and Friday ice sessions in two consecutive weeks.
+
+1. Save Tuesday and Wednesday as C's usual days. Both weeks suggest those
+   two days. Without a declaration, C is absent from declared counts.
+2. In the first week only, replace Wednesday with Friday. Check that the
+   plan contains Tuesday and Friday, with no third ice lesson. The off-ice
+   allowance remains unchanged. The change requires no declaration.
+3. Reload and republish an unrelated correction. Friday still replaces
+   Wednesday in week one. Week two still suggests Tuesday and Wednesday.
+4. Declare the first week's two choices. Verify that C appears once per
+   declared session, never for Wednesday or for either week-two suggestion.
 
 ## Independent cases starting from revision 1
 

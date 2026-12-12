@@ -6,7 +6,7 @@ synthetic week directly in Planner. Keep personal records outside Git.
 
 | Time | Walkthrough | Outcome |
 | --- | --- | --- |
-| 8 min | Give two skaters the same group and a 2 ice / 2 off-ice package. Offer three ice sessions. Swap one day at the limit. Repeat with a 4 / 2 package and with no choices recorded. | Q02 · Decide whether declarations are required, what counts towards each allowance and when a change is allowed. |
+| 8 min | Give two skaters the same group and a 2 ice / 2 off-ice package. Offer three ice sessions. Swap one day at the limit. Repeat with a 4 / 2 package and with no choices recorded. | Q02 · Check that optional declarations work, that next week retains the usual days and that staff can explain quota and cutoff rules. |
 | 6 min | Move, combine and split sessions. Let a move create a new conflict. Leave a split unanswered. | Q03 · Define defaults, exceptions and which skaters need to act. |
 | 6 min | Share ice between a group and a CP. Try one coach with two groups, resurfacing and a short transfer between facilities. | Q06 · Classify blocks, warnings and permitted sharing. Identify capacity and travel-time inputs. |
 | 5 min | Trace an account link, an individual group lookup and a revocation. Compare what a linked parent and a teammate may see. | Q04, Q08, Q09 · Agree on identity sources, access administration and allowed fields. |

@@ -23,8 +23,9 @@ and check exactly whose personal schedule changes.
 
 **Status.** The [decision register](open-questions.md) distinguishes confirmed
 rules from unresolved details. The workflows and acceptance checks describe
-the proposed trial. Weekly declarations by families and a separate approval
-step remain optional design choices. Use the [workshop guide](workshop.md) to
+the proposed trial. Glisse suggests a week from each skater’s usual days.
+Families may adjust one week and declare their intentions voluntarily.
+Use the [workshop guide](workshop.md) to
 validate the [synthetic acceptance scenario](acceptance-scenario.md).
 
 ## What changes from Glisse v1

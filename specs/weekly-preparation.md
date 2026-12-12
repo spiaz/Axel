@@ -9,8 +9,9 @@ The group determines which sessions are offered to the skater. A package
 does not bind the skater to particular days.
 
 Skaters or parents choose among the available lessons and can change days
-within the weekly allowances. A choice may be made outside the application
-today. Requiring an advance declaration in Glisse is under consideration.
+within the weekly allowances. Families can save usual days per skater and
+adjust one week without changing those defaults. Declaring intentions in
+Glisse is optional in the POC. See [the family flow](family-schedule.md).
 
 | Change to the offer | Effect on the family |
 | --- | --- |
@@ -26,6 +27,7 @@ today. Requiring an advance declaration in Glisse is under consideration.
 | Weekly allowance | A limit for each lesson category, scoped to the skater and week. Package labels alone are insufficient across groups or seasons. |
 | Weekly session | A stable occurrence ID, eligible groups, activity, time, facility, rink or room and coaches. A shared resource may host several distinct sessions. |
 | Eligibility | The published options available to the skater under the group and activity rules. |
+| Usual days | Recurring preferences for a skater, used to suggest eligible weekly sessions. A suggestion alone does not consume an allowance. |
 | Planned participation | A recorded weekly choice or confirmed assignment with its origin. Unknown intentions remain unknown. A full list of options is not a personal commitment list. |
 | Attendance | What actually happened. Attendance capture is outside this trial. |
 | Publication | A revision of the club offer and staff assignments. Family choices have their own lifecycle. See [F4](publication.md). |
@@ -44,8 +46,8 @@ today. Requiring an advance declaration in Glisse is under consideration.
    when off-ice allowance remains. A rejected change leaves the original intact.
 4. Two parents acting for the same skater share one set of choices and
    allowances. Retrying or concurrently submitting changes cannot duplicate
-   a selection or exceed the allowance. These checks apply to the proposed
-   declaration feature, never to the number of sessions staff may offer.
+   a selection or exceed the allowance. These checks apply to weekly plans,
+   never to the number of sessions staff may offer.
 5. Reconcile choices by session identity when a revision changes. A move
    retains participation. Flag new conflicts for review. A cancelled session
    drops out of active plans. Flag a split with an unresolved choice, show

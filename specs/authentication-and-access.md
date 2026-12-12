@@ -24,9 +24,9 @@ linked skater's memberships. A group relationship does not grant access to
 another family's private calendar. The fields visible in the individual
 group view still need confirmation (Q09).
 
-A family link grants read-only access to the published schedule. If weekly
-declarations are introduced, changing one's own choices needs a separate,
-scoped permission. A family cannot edit or publish the club offer.
+A family link grants read-only access to the published schedule. Editing a
+skater's preferences or weekly choices requires a separate permission
+scoped to that skater. A family cannot edit or publish the club offer.
 
 ## Proposed acceptance criteria
 
