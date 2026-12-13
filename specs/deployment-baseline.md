@@ -24,7 +24,21 @@ Status: Supabase integration environment qualified on 2026-12-13. This document 
 | Studio | Self-hosted dashboard |
 | Storage / PostgREST / Realtime / Edge Runtime | Included; exact image tags to be captured in a sanitised version manifest |
 
-The stack contained 11 running containers during qualification. PostgreSQL 16 in the repository's local Compose stack is provisional; align local development and CI with the qualified PostgreSQL 17 major version after review. Do not change the existing Compose file until this is agreed.
+The stack contained 11 running containers during qualification.
+
+## Software version parity
+
+Run the same versions of shared software in local development, test/CI
+and deployment wherever that software is used. Use the qualified
+PostgreSQL 17.6 build as the initial target for the current integration
+baseline. Apply the same rule to Supabase services, application runtimes,
+and other shared service dependencies. Record versions in a sanitised
+manifest and pin container image tags or digests and application
+dependencies in their respective configuration and lockfiles.
+
+The repository's local Compose stack still uses PostgreSQL 16. Capture
+the deployment image manifest and apply the approved pins to local and
+CI configuration. Test upgrades before rolling the new versions out.
 
 ## Connection contract
 
@@ -70,7 +84,7 @@ A separate Debian 13 development VM (initial proposal: 4 vCPU, 8 GiB RAM, 60 GiB
 
 ## Open decisions
 
-- Confirm PostgreSQL major version and capture exact image versions/digests and runtime resource allocations.
+- Capture the installed image versions/digests and runtime resource allocations. Apply the shared version baseline to local development and CI.
 - Choose API runtime, application dependencies, deployment layout, endpoint URLs and release/migration workflow.
 - Define public HTTPS routing and frontend integration without exposing administration surfaces.
 - Confirm backup/restore procedure, support ownership, capacity, maintenance and transfer to the club.
