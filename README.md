@@ -47,7 +47,8 @@ docker compose -p axel-test down
 ## Deployment layout
 
 Each application directory is the home for its own deployment configuration.
-The two frontends are expected to run on Cloudflare. Axel's backend is planned
-for the club's infrastructure alongside its self-hosted Supabase environment.
-Backend runtime, release procedure, API URL and PostgreSQL version are pending
-confirmation. The root Compose file is for local development and tests.
+Glisse and Planner will run on Cloudflare for the POC. Axel's backend is
+planned for the club's infrastructure alongside its self-hosted Supabase
+environment. See the [deployment baseline](specs/deployment-baseline.md) for
+the qualified integration environment and open deployment decisions. The
+root Compose file is for local development and tests.
