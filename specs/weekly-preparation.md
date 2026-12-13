@@ -8,16 +8,17 @@ two ice and two off-ice lessons, another four ice and two off-ice lessons.
 The group determines which sessions are offered to the skater. A package
 does not bind the skater to particular days.
 
-Skaters or parents choose among the available lessons and can change days
-within the weekly allowances. Families can save usual days per skater and
-adjust one week without changing those defaults. Declaring intentions in
-Glisse is optional in the POC. See [the family flow](family-schedule.md).
+Skaters or parents can choose among available lessons within the weekly
+allowances. In the POC, Glisse displays published options and any recorded
+choices from the synthetic fixtures. Saving usual days, changing a weekly
+choice and declaring attendance intentions through Glisse are open
+follow-up topics. See [the family flow](family-schedule.md).
 
 | Change to the offer | Effect on the family |
 | --- | --- |
 | Move an existing session | Its skaters follow it automatically. Update time and venue without a new choice or extra lesson. |
 | Combine groups | The groups share space or ice. Preserve each group's participants and choices. Sharing a resource does not enrol one group in another group's lesson. |
-| Split a session | Families can choose another offered time within the schedule and quota. Do not assign everyone to both sessions. The default for an existing choice needs a decision. |
+| Split a session | Glisse shows eligible alternatives. Do not assign everyone to both sessions. The default for an existing choice needs a decision. |
 
 ## Proposed model
 
@@ -40,19 +41,22 @@ Glisse is optional in the POC. See [the family flow](family-schedule.md).
 2. Show confirmed assignments and known choices separately from eligible
    alternatives in [Glisse](family-schedule.md). When there are no declarations,
    show options without claiming that the athlete will attend all or none.
-3. To trial a change of day, replace a choice in one operation. Count distinct
-   active selections in each category after the change. At the ice limit,
-   allow an eligible ice-for-ice swap and reject an extra ice choice even
-   when off-ice allowance remains. A rejected change leaves the original intact.
-4. Two parents acting for the same skater share one set of choices and
-   allowances. Retrying or concurrently submitting changes cannot duplicate
-   a selection or exceed the allowance. These checks apply to weekly plans,
-   never to the number of sessions staff may offer.
-5. Reconcile choices by session identity when a revision changes. A move
+3. Reconcile choices by session identity when a revision changes. A move
    retains participation. Flag new conflicts for review. A cancelled session
    drops out of active plans. Flag a split with an unresolved choice, show
    alternatives and avoid counting both. See [Q02–Q03](open-questions.md)
    for counting rules and unresolved exceptions.
+
+### Proposed checks for future family self-service
+
+- Replace a choice in one operation. Count distinct active selections in
+  each category after the change. At the ice limit, allow an eligible
+  ice-for-ice swap and reject an extra ice choice even when off-ice
+  allowance remains. A rejected change leaves the original intact.
+- Two parents acting for the same skater share one set of choices and
+  allowances. Retrying or concurrently submitting changes cannot duplicate
+  a selection or exceed the allowance. These checks apply to weekly plans,
+  never to the number of sessions staff may offer.
 
 ## Private lessons (CP)
 
