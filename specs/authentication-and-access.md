@@ -13,8 +13,9 @@
 - Axel checks the account-to-profile link before granting access to a skater's
   private calendar in Glisse. A linked parent or skater has read-only access
   through that link.
-- Only authorised staff can edit and publish the schedule from Planner. Axel
-  checks staff permissions for both actions.
+- Glisse is read-only for scheduling in the POC. Authorised staff manage
+  assignments, edit and publish from Planner. Axel checks the permissions
+  for each action.
 
 ## F1 · Access boundaries
 
@@ -24,9 +25,11 @@ linked skater's memberships. A group relationship does not grant access to
 another family's private calendar. The fields visible in the individual
 group view still need confirmation (Q09).
 
-A family link grants read-only access to the published schedule. Editing a
-skater's preferences or weekly choices requires a separate permission
-scoped to that skater. A family cannot edit or publish the club offer.
+A family link grants read-only access to the published schedule. Saving
+preferences or weekly choices, declaring attendance intentions and
+requesting private lesson slots through Glisse are outside the POC.
+If family self-service is added later, editing preferences or weekly
+choices requires a separate permission scoped to that skater.
 
 ## Proposed acceptance criteria
 
@@ -42,10 +45,12 @@ scoped to that skater. A family cannot edit or publish the club offer.
 - Revoke one parent's link. Their next online request loses access to that
   profile, including past weeks and group access derived only from that
   link. Other links and the skater's registration remain intact.
-- A read-only account cannot edit or publish the club schedule through
-  direct API calls. An editor without release permission can save a draft
-  but cannot publish. Staff members who are also parents must use their
-  staff permissions explicitly in Planner.
+- Reject direct API attempts by a parent or skater acting as a reader to
+  modify scheduling data, including the club offer, assignments,
+  preferences, weekly choices, declarations and private lesson requests.
+  An editor without release permission can save a draft but cannot publish.
+  Staff members who are also parents must use their staff permissions
+  explicitly in Planner.
 
 See [Q04 and Q08–Q10](open-questions.md) for identity sources, invitations,
 minor accounts, visibility and offline access.
