@@ -36,7 +36,7 @@ to validate the [synthetic acceptance scenario](acceptance-scenario.md).
 | --- | --- |
 | Staff transcribe a weekly PDF, check the data and replace the target week's events. | Author a draft directly in Planner. Keep the previous revision visible until publication succeeds. |
 | An email allowlist grants access to published weeks. The browser derives names and filter choices from the schedule. | Axel applies separate permissions for private calendars and individual group views. |
-| Skater matching looks at named private lessons. Selected groups widen the results and the coach filter narrows them. | Show known choices and confirmed assignments. Membership alone cannot determine attendance. |
+| Skater matching looks at named private lessons. Selected groups widen the results and the coach filter narrows them. | Show known choices and confirmed assignments. Retain the coach-name filter in the published schedule. Membership alone cannot determine attendance. |
 | A single card can combine multiple groups, coaches and private lessons. | Resolve each assignment independently before combining information for display. |
 | Free private lessons and independent practice can be displayed. | Keep optional opportunities separate from confirmed commitments. |
 
@@ -55,7 +55,8 @@ Keep personal records, source documents and private links outside Git.
 Self-service private lesson booking is outside the POC. Suggested follow-up
 work includes invitations, targeted alerts, calendar subscriptions and PDF
 exports. Evaluate ice patch reservations, attendance, absences, billing,
-coach views, competitions, camps and other club services independently.
+dedicated coach views or interfaces, competitions, camps and other club
+services independently.
 Keep medical details out of scheduling. If needed, exchange availability only.
 
 The [root README](../README.md) describes the current local stack and
