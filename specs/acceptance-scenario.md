@@ -1,8 +1,8 @@
 # End-to-end acceptance scenario
 
 Proposed manual checks for [F1–F5](README.md). All assignments are synthetic.
-Run the core publication scenario with preconfigured choices. Exercise
-optional declarations separately using the same synthetic profiles.
+Run the POC publication scenario with preconfigured choices. Glisse is
+read-only for scheduling.
 
 ## Setup
 
@@ -35,6 +35,9 @@ optional declarations separately using the same synthetic profiles.
    The trial conflict rule blocks release. Revision 1 remains intact.
 3. Move P to Sunday and record the coach's confirmation for A and B. A
    reader cannot save and an editor without release permission cannot publish.
+   From a linked family account, check that Glisse supports browsing only
+   and Axel rejects direct requests from that account to change preferences,
+   choices, declarations, assignments or private lesson bookings.
    Test the optional gate. Reject release without approval and invalidate
    approval after an edit. Restore the intended draft and approve it again.
 4. Publish revision 2. Retry the same confirmation. Verify one new revision,
@@ -57,9 +60,9 @@ optional declarations separately using the same synthetic profiles.
 | P3 | T and M for C | Moved T and unchanged M for C | No P and no names of A or B in this response. |
 | D | H | None | Cancellation visible, week still published. |
 
-## Usual days and one-week changes
+## Follow-up scenario for family self-service
 
-In a separate run, start with C's two-ice package and no recorded choices.
+Outside the POC, start with C's two-ice package and no recorded choices.
 Offer Tuesday, Wednesday and Friday ice sessions in two consecutive weeks.
 
 1. Save Tuesday and Wednesday as C's usual days. Both weeks suggest those
@@ -71,13 +74,17 @@ Offer Tuesday, Wednesday and Friday ice sessions in two consecutive weeks.
    Wednesday in week one. Week two still suggests Tuesday and Wednesday.
 4. Declare the first week's two choices. Verify that C appears once per
    declared session, never for Wednesday or for either week-two suggestion.
+5. Reset the first week to Tuesday and Wednesday. Adding Friday as a
+   third ice choice fails. Replacing Wednesday with Friday succeeds.
+   Tuesday remains selected and the off-ice allowance stays at two.
+6. Have two linked parents change the same skater's choices concurrently.
+   Verify there are no duplicates or excess choices, a failed swap
+   preserves the original and no staff publication is triggered.
 
-## Independent cases starting from revision 1
+## Independent POC cases starting from revision 1
 
 | Exercise | Expected result |
 | --- | --- |
-| Offer F to C at the ice limit | Adding F as a third choice fails. Replacing M with F succeeds in the declaration trial. T remains selected. Off-ice allowance stays at two. |
-| Two parents change one skater's choices concurrently | No duplicate participation or excess choices. A failed swap preserves the original. No staff publication is triggered. |
 | Provide no recorded choices for A | Show eligible options without inferring attendance. The week can still be published. |
 | Combine two groups on the same rink | Preserve each roster. No automatic cross-enrolment or blanket conflict for sharing ice. |
 | Split T into two times | Offer the alternative. Avoid assigning both times. Review the unresolved default under Q03. |
