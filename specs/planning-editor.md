@@ -12,6 +12,19 @@ can run during group training. Keep simultaneous supervision of several
 groups by one coach representable pending confirmation. The club has yet
 to decide which overlaps prevent publication.
 
+## Resource configuration
+
+Planner provides a configuration section for authorised staff to define
+resources by facility and set their capacities. A resource is a bookable
+space such as an individual ice rink or a gym room. Staff select a
+configured resource when scheduling a session.
+
+The editor uses the configured resource capacity when checking concurrent
+sessions. Coach and skater experience can affect the applicable capacity.
+The rules for combining those factors and deciding which capacity issues
+block publication remain open under [Q06](open-questions.md). Flag an
+unknown capacity for review.
+
 ## Proposed flow
 
 Select a Monday–Sunday week in Europe/Zurich and create a draft. Choose a
@@ -38,6 +51,9 @@ the result without losing unrelated work.
 
 ## Proposed acceptance criteria
 
+- Configure a rink and a gym room with different synthetic capacities.
+  Verify that each is selectable at its facility and the overlap check
+  uses the configured capacity of the selected resource.
 - An off-ice activity from 16:30 to 17:30 retains its actual times even
   on a row labelled 16:00–16:45. Two activities may start together and
   finish at different times.
