@@ -4,6 +4,9 @@ The IDs below remain stable as questions are resolved. Confirmed rules
 reflect the project brief. Proposed defaults are test assumptions. No club
 staff responsibilities have been assigned here.
 
+See the [proposed functional review of Q01–Q14](poc-functional-review.md) for
+candidate POC baseline adjustments awaiting joint review.
+
 ## P0 · Validate personalisation and conflict handling
 
 | ID | Status | What is settled | Remaining decision or evidence |
@@ -24,7 +27,7 @@ and the [workshop guide](workshop.md).
 | --- | --- | --- | --- |
 | Q07 | Partial | Planner replaces Sheets. Keep an optional publication gate. | Decide when it applies, who approves, whether an editor can release and who handles urgent corrections and recovery. See [publication](publication.md). |
 | Q08 | Open | [F1](authentication-and-access.md) defines family links and staff permissions. | Who invites, links and revokes? Can minors sign in? Decide account recovery, email code or link and delivery provider. |
-| Q09 | Partial | Group schedules and individual skater views within one's own groups are in scope. | Confirm permitted fields, membership scope for parents with multiple children, CP names and availability, independent practice, coach and facility details, and offline visibility. |
+| Q09 | Partial | Group schedules and individual skater views within one's own groups are in scope. | Clarify the intended use case for viewing another skater within the same group (carpooling, family coordination, or another need). Confirm permitted fields, membership scope for parents with multiple children, CP names and availability, independent practice, coach and facility details, and offline visibility. |
 | Q10 | Partial | Published changes available immediately with a five-minute online display target. Planning retained three months. Personal data retained three years after the club relationship ends. | Agree on retention start events, overlapping records, deletion, backups, offline expiry and last-sync display. See [F5](family-schedule.md). |
 | Q11 | Open | The deployment outline remains provisional. | Assign responsibility for environments, releases, migrations and recovery. Confirm versions, routes, HTTPS, maintenance access and a synthetic restore exercise. |
 
