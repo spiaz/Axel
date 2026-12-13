@@ -16,6 +16,9 @@
 - Glisse is read-only for scheduling in the POC. Authorised staff manage
   assignments, edit and publish from Planner. Axel checks the permissions
   for each action.
+- Coaches check published sessions with the standard [Glisse coach filter](family-schedule.md).
+  Coaches who make changes use Planner with the same staff permissions as
+  other editors. The filter operates within the viewer's existing access.
 
 ## F1 · Access boundaries
 
