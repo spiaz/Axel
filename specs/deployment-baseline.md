@@ -4,7 +4,7 @@ Status: Supabase integration environment qualified on 2026-12-13. This document 
 
 ## Architecture
 
-- Glisse and Planner frontends: Cloudflare proposed in the root README; deployment and authentication integration remain to be agreed.
+- Glisse and Planner frontends: use Cloudflare for POC hosting. Frontend deployment configuration and authentication integration remain open.
 - Shared Axel API: self-hosted alongside Supabase; runtime, container layout and release process remain open.
 - Supabase: dedicated Linux VM running the self-hosted Docker Compose stack. Access currently restricted to a private encrypted overlay network and localhost. No public application endpoint has been qualified.
 - Development: a separate Linux VM is proposed for remote development, local Compose projects and disposable tests. Do not use the qualified integration database as a resettable development database.
