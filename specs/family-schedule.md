@@ -9,6 +9,11 @@ browse eligible lessons within the skater's
 confirmed assignments. Use synthetic data for recorded choices and usual
 days. Show suggestions separately from declarations and confirmed lessons.
 
+Keep the existing coach-name filter on the standard Glisse schedule. A
+coach can select their name to see matching published sessions within the
+schedule they can already access. A coach-specific Glisse view or a
+dedicated coach interface is a future option.
+
 ## Usual days and weekly changes after the POC
 
 The following self-service flow remains a proposal. It covers saving
@@ -55,10 +60,12 @@ show the available alternatives without adding both to the personal plan.
 - Only confirmed private lessons enter personal commitments. Keep free CPs
   and independent practice separate if enabled. Details visible to other
   group members, including semi-private participants, require a field policy.
-- Resetting filters restores only the authorised view. Check [F1](authentication-and-access.md)
-  in the API, including group searches, counts and direct profile requests.
-  Omit source text, facility codes, private notes and family relationships
-  from the proposed group response.
+- Filtering by a coach's name shows only matching sessions within the
+  viewer's authorised published schedule. Resetting filters restores the
+  authorised view. Check [F1](authentication-and-access.md) in the API,
+  including group searches, counts and direct profile requests. Omit source
+  text, facility codes, private notes and family relationships from the
+  proposed group response.
 - Distinguish no access, network failure, unpublished week, a published
   week with no commitments, unknown choices and no filter matches.
   Show cancellations separately from active lessons.
