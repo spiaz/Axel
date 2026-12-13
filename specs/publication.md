@@ -34,11 +34,10 @@ as soon as possible and within five minutes online.
 - Stale previews require review. A failed release leaves the last revision
   intact. Retrying a successful confirmation produces no duplicate release.
 - A move retains its session identity. Reconcile recorded weekly choices
-  against the new offer without overwriting newer family choices. Test
-  moves, shared resources and splits using [F2](weekly-preparation.md).
-- A family changing an eligible day does not edit the club's schedule or
-  trigger another club publication. A cancellation remains distinguishable
-  from a missing assignment. Corrections affect only the target week.
+  against the new offer. Test moves, shared resources and splits using
+  [F2](weekly-preparation.md).
+- A cancellation remains distinguishable from a missing assignment.
+  Corrections affect only the target week.
 - A removed participant sees their own removal without learning who took
   their place. Access revocation applies on the next online request. The
   five-minute refresh window never grants continued access after revocation.

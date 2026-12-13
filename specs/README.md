@@ -9,9 +9,11 @@ the planner, API and Glisse belongs in one specification.
 The project tests whether staff can correct and publish a week without
 technical help and whether families can rely on the resulting schedule.
 Glisse v1 is the current official schedule. Planner replaces Sheets for
-authoring. A seasonal package limits weekly ice and off-ice lessons separately.
-Families can choose different days within those limits. Move a chosen lesson
-and check exactly whose personal schedule changes.
+authoring. Glisse is read-only in the POC. Families and skaters view the
+published schedule in Glisse. Authorised staff manage assignments, edit
+and publish in Planner. A seasonal package limits weekly ice and off-ice
+lessons separately. Move a lesson with recorded participation and check
+whose personal schedule changes.
 
 | Feature | Outcome |
 | --- | --- |
@@ -23,10 +25,10 @@ and check exactly whose personal schedule changes.
 
 **Status.** The [decision register](open-questions.md) distinguishes confirmed
 rules from unresolved details. The workflows and acceptance checks describe
-the proposed trial. Glisse suggests a week from each skater’s usual days.
-Families may adjust one week and declare their intentions voluntarily.
-Use the [workshop guide](workshop.md) to
-validate the [synthetic acceptance scenario](acceptance-scenario.md).
+the proposed trial. Use synthetic data for recorded weekly choices and
+usual days. Family self-service for preferences, weekly changes and
+declarations remains open for future review. Use the [workshop guide](workshop.md)
+to validate the [synthetic acceptance scenario](acceptance-scenario.md).
 
 ## What changes from Glisse v1
 

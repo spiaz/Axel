@@ -3,17 +3,17 @@
 ## Confirmed direction
 
 Families can view the schedule at group level and for individual skaters
-in their own groups. Weekly lesson choices are flexible within each
-skater's [package allowances](weekly-preparation.md). The club's published
-schedule remains read-only for families.
+in their own groups. Glisse is read-only during the POC. Families can
+browse eligible lessons within the skater's
+[package allowances](weekly-preparation.md) and see recorded choices and
+confirmed assignments. Use synthetic data for recorded choices and usual
+days. Show suggestions separately from declarations and confirmed lessons.
 
-## Usual days and weekly changes
+## Usual days and weekly changes after the POC
 
-A skater or authorised parent can save preferred training days once for
-that skater. Each published week, Glisse suggests eligible lessons matching
-those days within the separate ice and off-ice allowances. Families can
-change one week without editing the recurring preferences. Declaring an
-intention to attend is optional during the POC.
+The following self-service flow remains a proposal. It covers saving
+preferred training days per skater, changing a single week within the
+separate ice and off-ice allowances, and declaring intentions to attend.
 
 ### Proposed behaviour
 
@@ -36,7 +36,7 @@ intention to attend is optional during the POC.
 | View | Contents |
 | --- | --- |
 | My week | Suggestions, weekly changes and confirmed assignments labelled for each linked profile. Combine the family by default and allow selecting one skater. |
-| Available lessons | Eligible alternatives by day, shown separately from commitments. Preview the swap and resulting ice and off-ice balances before confirmation. |
+| Available lessons | Eligible alternatives by day, shown separately from commitments. |
 | Groups | Group schedule and an individual skater view within authorised groups. Use a separate, limited response. The permitted individual details and scope across multiple children remain open. |
 
 Open the current week in Europe/Zurich. Offer today, previous and next
