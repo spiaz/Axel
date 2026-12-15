@@ -4,3 +4,23 @@
 .venv/
 __pycache__/
 .DS_Store
+
+# Local inputs and outputs of the standalone Planner demonstrator
+/apps/planner/mocks/planner-dataset/**/private/
+/apps/planner/mocks/planner-dataset/**/*-private/
+/apps/planner/mocks/planner-dataset/**/*-*-v[0-9]*/
+/apps/planner/mocks/planner-dataset/**/secrets/
+/apps/planner/mocks/planner-dataset/**/exports/
+/apps/planner/mocks/planner-dataset/**/test-results/
+/apps/planner/mocks/planner-dataset/**/screenshots/
+/apps/planner/mocks/planner-dataset/**/*.har
+/apps/planner/mocks/planner-dataset/**/*.zip
+/apps/planner/mocks/planner-dataset/**/*.tar*
+/apps/planner/mocks/planner-dataset/**/*.xlsx
+/apps/planner/mocks/planner-dataset/**/*.pdf
+/apps/planner/mocks/planner-dataset/**/*.ics
+/apps/planner/mocks/planner-dataset/**/*.log
+/apps/planner/mocks/planner-dataset/**/*-dataset*.json
+/apps/planner/mocks/planner-dataset/**/*-working*.json
+/apps/planner/mocks/planner-dataset/**/*.json.bak
+/apps/planner/mocks/planner-dataset/**/*.json.*tmp

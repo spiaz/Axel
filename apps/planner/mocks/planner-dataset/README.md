@@ -1,0 +1,372 @@
+# Experimental Planner demonstrator
+
+Independent prototype alongside the original Planner mock. Browse daily
+and weekly schedules, filter resources, coaches and groups, inspect shared
+activities and optionally edit a working copy. French and English are
+available. The default data is entirely synthetic. Nothing is published
+to skaters. This preview has no user accounts, collaboration, official
+validation, notification or production deployment integration.
+
+## Architecture and scope
+
+The Node.js server and JSON persistence are temporary components for
+early feedback on a privately hosted demonstrator. The target remains
+Planner and Glisse frontends following the Cloudflare direction, a shared
+Axel backend and Supabase with PostgreSQL. See the existing
+[deployment baseline](../../../../specs/deployment-baseline.md),
+[planning editor](../../../../specs/planning-editor.md) and
+[weekly preparation](../../../../specs/weekly-preparation.md) specifications.
+
+As the prototype evolves, keep the interface, scheduling rules and storage
+separate. Map working records and their persistent IDs to the future
+PostgreSQL model. Replace file operations incrementally with shared backend
+services and rerun the qualified scheduling scenarios at each step.
+
+## Local synthetic quick start
+
+Linux with Node.js 24.24.0 is the tested configuration. The package
+declares a Node 24 range starting at that version. Earlier versions
+have not been assessed for compatibility. macOS and WSL with a Linux
+filesystem are prospective environments without independent qualification.
+Native Windows is currently unsupported because the server checks POSIX
+file permissions. In WSL keep the files in the Linux home directory.
+
+Use a modern browser and an interactive POSIX shell. Run the commands
+from the repository root. On the same machine you need no Nginx, SSH,
+package installation, external data or database. The automated tests
+also require Git and a Git checkout.
+
+### 1. Browse the sample weeks
+
+```sh
+node apps/planner/mocks/planner-dataset/server.mjs
+```
+
+Open `http://127.0.0.1:18765/` and enter the temporary code printed in that
+terminal. Do not paste the code or the terminal output into shared logs or
+chats. The code lasts until the process stops (Ctrl+C). An optional numeric
+argument selects another port. No environment file is needed.
+
+If the source fails validation, the server prints the error codes and paths
+(never the values) and exits without serving anything.
+
+### 2. Create a synthetic reference once
+
+Stop the preview with Ctrl+C. Use a fresh directory outside the checkout.
+The following command sequence creates the directory and writes the
+bundled fixture as a mode 600 file. It refuses to overwrite an existing file.
+
+```sh
+mkdir -m 700 "$HOME/axel-planner-demo" &&
+node --input-type=module -e "
+import { fixture } from './apps/planner/mocks/planner-dataset/synthetic.mjs'
+import { writeFileSync } from 'node:fs'
+writeFileSync(process.argv[1], JSON.stringify(fixture), { mode: 0o600, flag: 'wx' })
+" "$HOME/axel-planner-demo/fixture.json"
+```
+
+### 3. Edit and reopen the sample schedule
+
+```sh
+node apps/planner/mocks/planner-dataset/server.mjs --edit "$HOME/axel-planner-demo/fixture.json"
+```
+
+Open `http://127.0.0.1:18766/` and enter the new terminal code.
+In resource view, edit one activity, apply the change and click Save.
+Stop with Ctrl+C, repeat only step 3 and use the new code. Check that
+the change is still visible. The original fixture stays unchanged.
+The working schedule and its backup live beside it. To start over,
+use another empty directory in steps 2 and 3.
+
+## External JSON
+
+Run `node apps/planner/mocks/planner-dataset/server.mjs --file /absolute/path/to/input.json`
+in a terminal. Keep the regular JSON file outside Git and web roots with
+mode 600. Use the same envelope as the fixture: an extractionVersion,
+reference lists and an ordered schedules array with a common schema version.
+The first schedule opens by default. The server validates the file in memory
+and never serves the file itself. Invalid input stops startup.
+
+External files show “Données privées” or “Private data” and use 127.0.0.1:18766.
+Restart to switch sources.
+
+## Working schedule
+
+Run `node apps/planner/mocks/planner-dataset/server.mjs --edit /absolute/path/to/reference.json`
+in an interactive terminal. Use the same access method on port 18766
+as for `--file`. Keep the directory private, outside Git and web roots.
+Use one process, one editor and one tab. Each directory holds one schedule.
+
+On first launch the server creates `planner-working.json` (mode 600) beside
+the reference. It contains format version 1, a complete source snapshot
+and activities with stable UUIDs, optional original projection keys,
+editable fields, explicit timing and cancellation flags. Later launches
+open this file independently, even if the reference changes. Invalid
+working files stop startup. Keep the reference and working files separate.
+
+Use the resource or coach view to create an activity or select a single
+member of a tile. Edit its date, time or resource to move it. The original
+window stays in technical details. A duplicate starts with individual
+times on confirmation, a new UUID and unconfirmed participant references.
+Historical statuses and alternative flags stay with the original.
+Cancelled activities can be reviewed and restored from the weekly list.
+Group view is read-only. Working totals include active alternatives.
+The source summary stays fixed. No availability or capacity checks run.
+
+Apply changes in server memory. Save writes all weeks, first replacing
+`planner-working.json.bak` with the previous version, then atomically
+replacing the working file. Both use mode 600. External changes to the
+file prevent saving. On failure keep the process running and retry after
+correcting the problem. Reloading the page discards form drafts but keeps
+applied changes in memory. Stopping the process loses unsaved changes.
+
+### Current limits
+
+- After a merge, only the retained comment is visible. Other comments
+  remain in the replaced records. Review them before merging.
+- Atomic replacement prevents partial writes. The server does not sync
+  the directory after rename, so a power failure can lose the latest save.
+- Each save replaces the single backup. Keep independent periodic backups
+  for any hosted schedule.
+- Edit mode needs the full coach and group catalogues for the form.
+  Only grant access to users authorised to see both lists and edit the
+  schedule. Read-only mode sends only the entries used in each week.
+
+## Remote development over SSH
+
+When the browser and the development server run on different machines,
+keep the server on loopback. Forward the same port on both ends, bound to loopback only, for example
+`-L 127.0.0.1:18765:127.0.0.1:18765`. Use port 18766 for external files.
+Use `ExitOnForwardFailure=yes`. Do not
+enable `GatewayPorts`. Use the numeric loopback URL, because the `Host` check
+requires it.
+
+## Unattended HTTPS demonstration
+
+Restrict the remote demo to named users authorised to view and edit
+the schedule. The shared application code grants the same access to
+every holder. Enforce individual access externally. Qualify that protection,
+network isolation and application authentication during deployment.
+Plain HTTP exposes credentials and schedules in transit. The server relies
+on runtime defaults for HTTP timeouts and sets no connection cap. Configure
+and verify request timeouts and connection limits at the reverse proxy.
+
+Use a dedicated non-root service account. Prepare a regular file outside
+the checkout and all web roots, owned by that account with mode 600.
+Provision a fresh random 32-byte secret encoded as 64 lowercase hex digits.
+Never pass the value on the command line, in a URL or in logs. Share it
+privately with the authorised tester. Restart to rotate it. File-based
+startup prints no credential, including when a terminal is attached.
+
+Example with synthetic data and a proxy on the same host:
+
+```sh
+PLANNER_SECRET_FILE=/run/credentials/preview/code \
+PLANNER_ORIGIN=https://preview.example.org \
+PLANNER_BIND=127.0.0.1 PLANNER_PORT=19010 \
+node apps/planner/mocks/planner-dataset/server.mjs
+```
+
+| Variable | Behaviour |
+| --- | --- |
+| PLANNER_SECRET_FILE | Absolute credential file path. Required without a terminal or with an external origin. |
+| PLANNER_ORIGIN | One canonical HTTPS origin, with no trailing slash, credentials, path or query. Enables the unofficial schedule banner. |
+| PLANNER_DEMO | Set to 1 to show the bilingual banner locally. Default 0. HTTPS always shows it. |
+| PLANNER_BIND | Defaults to loopback. An explicit private IPv4 interface requires HTTPS configuration and a fixed proxy peer. Wildcards and public addresses are refused. |
+| PLANNER_PROXY_IP | Required only for a private interface. Exact private IPv4 address of the proxy as seen on the socket. |
+| PLANNER_PORT | Optional port from 1 to 65535. Omit the positional port when using this variable. |
+| PLANNER_REVIEW_WEEK | Optional week code for the second-sheet reconciliation warning, for example SYN-B. |
+
+Terminate TLS at a dedicated proxy hostname. Restrict access to authorised
+users at the proxy. Preserve the external Host including any nonstandard
+port, browser Origin, Sec-Fetch-Site and application Authorization header.
+Strip untrusted forwarding and identity headers. The application ignores
+them. HTTPS mode requires a matching Origin on writes. Disable caching
+and avoid logging request bodies, credentials or schedule data.
+
+Keep the backend port unpublished and unreachable from the Internet.
+Prefer loopback. If the proxy runs in a separate network namespace, use
+an isolated private network and permit only the proxy at the network
+boundary. Verify the observed peer is unique to the proxy. A shared NAT
+address is insufficient. Check direct connections from outside are blocked
+before giving access. Host and Origin checks alone cannot isolate a port.
+
+Start with the synthetic data described above. Use an independent directory
+per deployment. Keep working files, backups
+and credentials outside Git. Obtain explicit authorisation before using
+any real or pseudonymised records. Test authentication, save, restart,
+backup recovery and the unofficial banner through the actual proxy.
+
+## Access model
+
+- By default the server listens on `127.0.0.1` only and refuses any `Host` other than
+  `127.0.0.1:<port>`, any foreign `Origin` and any cross-site fetch metadata.
+- Read-only modes accept only `GET`. Editing adds authenticated JSON
+  `POST /api/edit` and `POST /api/save` with server-selected paths.
+  The index marks edit mode. Editable weeks contain individual working
+  activities and the complete coach and group ID/name lists for the form.
+  Static routes are a closed list read at startup. A
+  symbolic link or a non-regular file among the served assets prevents startup.
+- Data routes require the per-process code in an `Authorization: Bearer`
+  header. The code is never placed in a URL.
+- `GET /api/resources` returns only the ordered resource IDs and names,
+  including unused resources. It uses the same authentication as the weeks.
+- `GET /api/weeks` returns the week index only: season, timezone, and for each
+  week its code, Monday start date and ISO week number. No activity and no
+  reference data.
+- `GET /api/weeks/<code>` returns one week. Week codes are matched exactly
+  against the codes loaded at startup. Anything else (unknown code, query
+  string, escaped text, path traversal, prototype names) returns 404.
+  The read-only payload holds that week's blocks and only the coaches, groups and
+  resources it uses. Administrative reference fields (divisions, packages,
+  slots) and skater labels are never sent.
+- Responses carry `Cache-Control: no-store` and a restrictive CSP.
+- The server writes no request logs.
+
+Limits: other processes running as the same user can reach the public page on
+loopback. They cannot read the data without the code. A compromised user account is outside this protection.
+
+## Package manifest
+
+`package.json` in this directory only declares `"type": "module"` and the
+Node version. It has no dependencies and requires no installation.
+
+## Data contract
+
+`contract.js` defines the normalised contract used by the server:
+
+- Source keys and types follow the documented schedule and reference layout.
+  Times are `HH:MM` strings; `24:00` is accepted only as an end.
+- Lists keep four explicit states: `absent` (key missing), `unknown` (null),
+  `none` (empty list) and `listed` (values). They are never collapsed.
+- A block window and an activity's own window are separate. An activity
+  without its own times inherits the block window and is marked `block`.
+  An explicit null is marked `unknown` and is never replaced by the block.
+- Findings are kept in four classes. Structural errors reject the load.
+  Source uncertainties and business-review items stay on the entity and are
+  displayed. Explicit unknowns are valid.
+- Error messages contain codes and JSON-like paths only.
+- Read-only payloads are minimal: no source cells, no raw source keys, no scope notes
+  and no reference entries that the week does not use.
+- Reference shapes follow the qualified schema: coaches and skaters use
+  `id` and `label`; groups and resources use `id` and `name`. Skater
+  identifiers in participants must resolve to the skater reference.
+  Free slots and ambiguous participants can omit the identifier.
+  Candidate lists and source labels stay out of the weekly response.
+- Time zone must be `Europe/Zurich`. `date_start` must be a Monday. Day
+  index 0 is Monday and 6 is Sunday.
+- The seasonal week code is independent of the ISO week number; both
+  are displayed.
+
+The synthetic source supplies a public extraction token (`extractionVersion`)
+independently of each schedule's `schema_version`. Projection IDs are
+`[extractionVersion, season, week, block id, original activity position]`.
+The token is needed only in the weekly payload, never in the index. It
+must not contain paths or identifying details. Sorting and filtering happen
+after projection. These IDs are temporary, with no cross-extraction lineage.
+
+The server model retains the schedule's schema version, section, classification,
+day convention and block source cells for qualification. These fields stay
+off the wire. The synthetic fixtures exercise `Monday=0 to Sunday=6` and
+`0=Monday, 6=Sunday`. Missing or other declarations reject the load. Verify
+the input spelling and extraction token mapping before integrating any
+other source.
+
+Within an activity, repeated coach, group or non-null participant IDs reject
+the entire load with an indexed error, even for a flagged unresolved group
+or a different participant status. No list is silently deduplicated. Distinct
+IDs are retained. Multiple null skater IDs remain separate because they do
+not establish identity.
+
+## Layout and counts
+
+French is the default. Switch to English in the header. Language, selections
+and display preferences are held in memory until reload. Names come from
+the references and are never translated. Unknown source codes stay literal.
+
+Use the resource, coach or group switcher with either period. A week column
+heading opens its day. Daily detail and compact weekly layout are the defaults.
+Each period remembers its own density. Daily zoom uses 2, 3, 4 or 6 pixels
+per minute for the axis, grid and tiles, with half-hour marks.
+
+The full resource catalogue determines the order and colour mapping for
+the session. Adjust preferredOrder and palette in consultation.js to change
+the leading IDs and colours. Empty lanes are visible by default. Hiding
+them has no effect on assignments or availability.
+
+Filters use OR within a dimension and AND across dimensions. A missing,
+unknown or empty list can be found under the unassigned option. Details
+retain the distinct states. Filter choices follow the loaded week, with
+active selections from other weeks kept removable. Reset clears all filters.
+Count matching projections before expanding them into lanes. A multi-assigned
+activity can appear on several rows with the same ID. Selecting one row
+does not imply a pairing between a coach and a group.
+
+Aggregate only matching visible windows on the same resource within each
+lane. Separate alternative blocks remain distinct. Details retain each
+member and its source assignments. A question mark flags uncertainty even
+on short tiles. The seasonal week warning concerns source reconciliation.
+
+A B marks inherited windows. Compare week B Monday (short block window)
+with Wednesday (ten-minute activity starting five minutes after the hour).
+Both tiles keep their exact width. Hover or open a tile for the full times.
+Day totals include alternatives and untimed activities. Weekly counts show:
+
+- source blocks, and how many are flagged alternative;
+- source activities, and how many sit in alternative blocks;
+- retained for possible occupancy indicators: non-alternative activities
+  with a known time. For a shared block the time is the block window, which
+  is not an individual duration.
+
+Alternative blocks stay visible, with a dashed outline, and remain in the
+source totals. No capacity or conflict verdict is computed. Parallel rows are
+visual placement only. Layout uses half-open intervals per day and resource.
+
+## Verification
+
+```sh
+node --test apps/planner/mocks/planner-dataset/tests/*.test.mjs
+```
+
+The tests cover validation categories and error codes, time conversion,
+reference shapes, per-week payload isolation and minimisation, the four
+counts, projection and layout, rendered text (through a DOM double that rejects
+HTML insertion), the page's request sequencing and failure behaviour, the
+loader, the HTTP boundary, and symbolic-link refusal.
+
+The repository boundary is content-based, not directory-based. Committable
+text must carry no private markers. JSON must declare itself synthetic, except
+the local manifest. Other data formats are rejected. Directory names such as
+`reference/` or `schedules/` are allowed for code and synthetic fixtures. The
+ignore rules cover private outputs, exports and binary artifacts. Review every candidate before staging.
+
+Keep private inputs, exports and test artifacts outside the repository.
+
+## Daily editing
+
+In resource and coach timelines, drag the body of a timed tile to move
+it. Drag either edge on the same lane to resize. The preview shows the
+target, local times and minutes. Escape, pointer cancellation or dropping
+outside the grid leaves the schedule unchanged. Travel snaps to five-minute
+increments relative to the previous times. Use the form for precise times.
+Moving between coach rows replaces only the source coach. Dropping on
+the unassigned row removes that coach. Other assignments remain intact.
+
+For a shared tile, open details and select one numbered member before
+dragging. Visual grouping never changes the underlying activities.
+Use the individual daily detail actions for business operations.
+
+- Merge explicitly selected active activities of the same type, day,
+  week and resource. Choose the retained activity and final times.
+  Its UUID, comment and source flags remain. Known participants are
+  deduplicated by ID, with the retained entry taking precedence. Anonymous
+  slots remain separate. Other records stay on disk with a replacedBy link.
+- Split into two independently timed parts. Choose assignments for each
+  and allocate every participant entry to exactly one part. The first keeps
+  the UUID. The second gets a new UUID and a splitFrom link. Both keep
+  the original source reference, when present. No continuity is required.
+
+The server reads working formats 1 and 2. The first explicit save after
+a merge or split writes version 2 with optional participantItems, splitFrom
+and replacedBy fields. The previous file is backed up as usual. Opening
+a schedule never upgrades it. Earlier editors cannot read version 2.

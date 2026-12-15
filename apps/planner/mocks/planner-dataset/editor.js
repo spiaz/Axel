@@ -1,0 +1,273 @@
+import { TYPE_LABELS, parseClock } from './contract.js'
+import { translate } from './i18n.js'
+
+export const time = n => [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, '0')).join(':')
+
+export function interval(start, end, allowUnknown) {
+  if (!start && !end && allowUnknown) return null
+  const a = parseClock(start).minutes
+  const b = parseClock(end, true).minutes
+  if (!(a < b)) throw new Error('Invalid interval')
+  return { start: a, end: b }
+}
+
+function node(tag, text = '') {
+  const el = document.createElement(tag)
+  el.textContent = text
+  return el
+}
+
+export function openForm(dialog, state, action, item) {
+  const { index, bundle, resources, language, day, editor } = state
+  const t = key => translate(language, key)
+  const form = node('form')
+  form.className = 'activity-form'
+  form.autocomplete = 'off'
+  const fields = {}
+  function field(key, title, input) {
+    const label = node('label', t(title))
+    input.name = key
+    fields[key] = input
+    label.append(input)
+    form.append(label)
+  }
+  function select(key, title, pairs, value) {
+    const input = node('select')
+    for (const [id, name] of pairs) {
+      const option = node('option', name)
+      option.value = String(id)
+      input.append(option)
+    }
+    input.value = String(value)
+    input.required = true
+    field(key, title, input)
+    return input
+  }
+  function multiple(key, title, list) {
+    const assigned = item?.[key].ids ?? []
+    const refs = new Map(list.map(r => [r.id, r.name]))
+    for (const id of assigned) if (!refs.has(id)) refs.set(id, t('Unresolved') + ' · ' + id)
+    const box = node('fieldset')
+    box.append(node('legend', t(title)))
+    const inputs = []
+    for (const id of new Set([...assigned, ...refs.keys()])) {
+      const name = refs.get(id)
+      const label = node('label')
+      const input = node('input')
+      input.type = 'checkbox'
+      input.value = id
+      input.checked = assigned.includes(id)
+      label.append(input, node('span', name))
+      box.append(label)
+      inputs.push(input)
+    }
+    form.append(box)
+    return () => inputs.filter(input => input.checked).map(input => input.value)
+  }
+
+  form.append(node('h2', t({ create: 'New activity', update: 'Edit', duplicate: 'Duplicate' }[action])))
+  const week = select('week', 'Week', index.weeks.map(w => [w.code, w.code + ' · ' + w.dateStart]),
+    item?.week ?? bundle.week.code)
+  const days = select('day', 'Day', Array.from({ length: 7 }, (_, i) => [i, '']), item?.day ?? day)
+  function dates() {
+    const monday = index.weeks.find(w => w.code === week.value)
+    const date = new Date(monday.dateStart + 'T00:00:00Z')
+    for (const option of days.options) {
+      option.textContent = date.toLocaleDateString(language === 'fr' ? 'fr-CH' : 'en-GB',
+        { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+      date.setUTCDate(date.getUTCDate() + 1)
+    }
+  }
+  dates()
+  week.addEventListener('change', dates)
+  const allowUnknown = action === 'update' && !item.span
+  for (const key of ['start', 'end']) {
+    const input = node('input')
+    input.placeholder = 'HH:MM'
+    input.maxLength = 5
+    input.required = !allowUnknown
+    input.value = item?.span ? time(item.span[key]) : ''
+    field(key, key === 'start' ? 'Start' : 'End', input)
+  }
+  if (item?.timeSource === 'block') form.append(node('p', t('Inherited window. Changing times sets individual times.')))
+  if (allowUnknown) form.append(node('p', t('Leave both times blank to keep the unknown interval.')))
+  select('resource', 'Resources', resources.map(r => [r.id, r.name]), item?.resource ?? '')
+  const types = Object.entries(TYPE_LABELS).map(([id, name]) => [id, t(name)])
+  if (item && !Object.hasOwn(TYPE_LABELS, item.type)) types.push([item.type, item.type])
+  select('type', 'Type', types, item?.type ?? '')
+  const coaches = multiple('coaches', 'Coaches', bundle.coaches)
+  const groups = multiple('groups', 'Groups', bundle.groups)
+  if (action === 'duplicate' && item.participants.items.length)
+    form.append(node('p', t('Participant references will be copied as unconfirmed.')))
+  const comment = node('textarea')
+  comment.value = item?.comment ?? ''
+  comment.maxLength = 2000
+  field('comment', 'Planning comment', comment)
+
+  finish(dialog, state, form, () => {
+    const span = interval(fields.start.value, fields.end.value, allowUnknown)
+    return { action, id: item?.id, fields: {
+      week: week.value, day: Number(days.value), resource: fields.resource.value,
+      type: fields.type.value, span, coaches: coaches(), groups: groups(), comment: comment.value
+    } }
+  }, week)
+}
+
+function finish(dialog, state, form, command, focus) {
+  const { editor } = state
+  const t = key => translate(state.language, key)
+  const error = node('p')
+  error.setAttribute('role', 'alert')
+  const apply = node('button', t('Apply'))
+  apply.className = 'primary'
+  apply.type = 'submit'
+  const close = node('button', t('Close'))
+  close.type = 'button'
+  const discard = () => !editor.draft || window.confirm(t('Discard form changes?'))
+  function cancel(event) {
+    if (editor.busy || !discard()) event.preventDefault()
+  }
+  dialog.addEventListener('cancel', cancel)
+  dialog.addEventListener('close', () => {
+    editor.draft = false
+    dialog.removeEventListener('cancel', cancel)
+  }, { once: true })
+  close.addEventListener('click', () => { if (discard()) dialog.close() })
+  form.addEventListener('input', () => { editor.draft = true })
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    let change
+    try { change = command() }
+    catch { error.textContent = t('Enter valid times with the end after the start.'); return }
+    if (change === null) return
+    if (!change) { error.textContent = t('Select at least two activities.'); return }
+    if (editor.busy) return
+    apply.disabled = close.disabled = true
+    if (await editor.submit(change)) {
+      editor.draft = false
+      dialog.close()
+    } else {
+      error.textContent = t('Change refused. Check the fields and references.')
+      apply.disabled = close.disabled = false
+    }
+  })
+  form.append(error, apply, close)
+  dialog.replaceChildren(form)
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+  focus?.focus()
+}
+
+export function operationForm(dialog, state, item, action) {
+  const { bundle, resources, language } = state
+  const t = key => translate(language, key)
+  const form = node('form')
+  form.className = 'activity-form'
+  form.autocomplete = 'off'
+  const merging = action === 'merge'
+  form.append(node('h2', t(merging ? 'Merge' : 'Split')))
+  const names = (list, ids) => ids.map(id => list.find(x => x.id === id)?.name ?? id).join(', ')
+  form.append(node('p', [item.week, t(item.label), names(resources, [item.resource]),
+    item.block.alternate && t('Alternative')].filter(Boolean).join(' · ')))
+  function field(title, input) {
+    const label = node('label', t(title))
+    label.append(input)
+    form.append(label)
+    return input
+  }
+  function times() {
+    const inputs = ['start', 'end'].map(key => {
+      const input = field(key === 'start' ? 'Start' : 'End', node('input'))
+      input.required = true
+      input.placeholder = 'HH:MM'
+      input.value = item.span ? time(item.span[key]) : ''
+      return input
+    })
+    return () => interval(inputs[0].value, inputs[1].value)
+  }
+  function option(select, text, value) {
+    const el = node('option', text)
+    el.value = value
+    select.append(el)
+    return el
+  }
+  function check(box, text, checked) {
+    const label = node('label')
+    const input = node('input')
+    input.type = 'checkbox'
+    input.checked = checked
+    label.append(input, node('span', text))
+    box.append(label)
+    return input
+  }
+  if (merging) {
+    const candidates = bundle.activities.filter(a => !a.cancelled && a.day === item.day &&
+      a.resource === item.resource && a.type === item.type)
+    const box = node('fieldset')
+    box.className = 'wide'
+    box.append(node('legend', t('Activities to merge')))
+    form.append(box)
+    const retained = field('Keep', node('select'))
+    const picks = candidates.map((a, i) => {
+      const text = [String(i + 1), a.span ? time(a.span.start) + '–' + time(a.span.end) : t('Time unknown'),
+        a.block.alternate && t('Alternative'), names(bundle.coaches, a.coaches.ids),
+        names(bundle.groups, a.groups.ids), a.participants.items.map(p => p.skaterId ?? t(p.status)).join(', '),
+        a.comment].filter(Boolean).join(' · ')
+      const input = check(box, text, a.id === item.id)
+      input.disabled = a.id === item.id
+      const choice = option(retained, text, a.id)
+      choice.disabled = !input.checked
+      input.addEventListener('change', () => {
+        if (!input.checked && retained.value === a.id) retained.value = item.id
+        choice.disabled = !input.checked
+      })
+      return { input, id: a.id }
+    })
+    retained.value = item.id
+    form.append(node('p', t('Only the retained activity stays active. Choose the resulting times.')))
+    const span = times()
+    finish(dialog, state, form, () => {
+      const ids = picks.filter(p => p.input.checked).map(p => p.id)
+      return ids.length >= 2 && { action, id: retained.value, fields: { ids, span: span() } }
+    })
+    return
+  }
+
+  function assignments(key, title) {
+    const box = node('fieldset')
+    box.append(node('legend', t(title)))
+    const refs = new Map(bundle[key].map(ref => [ref.id, ref.name]))
+    const choices = [...new Set([...item[key].ids, ...refs.keys()])].map(id => ({
+      id, input: check(box, refs.get(id) ?? t('Unresolved') + ' · ' + id, false)
+    }))
+    form.append(box)
+    return () => choices.filter(c => c.input.checked).map(c => c.id)
+  }
+  form.append(node('p', t('Choose assignments for each part. Unchecked means unassigned.')))
+  form.append(node('p', [names(bundle.coaches, item.coaches.ids), names(bundle.groups, item.groups.ids)].join(' · ')))
+  const parts = [1, 2].map(i => {
+    form.append(node('h3', t('Activity') + ' ' + i))
+    const span = times()
+    const resource = field('Resources', node('select'))
+    for (const r of resources) option(resource, r.name, r.id)
+    resource.value = item.resource
+    const coaches = assignments('coaches', 'Coaches')
+    const groups = assignments('groups', 'Groups')
+    return () => ({ span: span(), resource: resource.value, coaches: coaches(), groups: groups(), participants: [] })
+  })
+  const people = item.participants.items.map((p, i) => {
+    const select = field(t('Participants') + ' ' + (i + 1) + ' · ' + (p.skaterId ?? t(p.status)), node('select'))
+    select.required = true
+    option(select, '—', '')
+    for (const k of [0, 1]) option(select, t('Activity') + ' ' + (k + 1), String(k))
+    return select
+  })
+  finish(dialog, state, form, () => {
+    const values = parts.map(read => read())
+    people.forEach((select, i) => values[select.value].participants.push(i))
+    const dropped = ['coaches', 'groups'].some(key =>
+      item[key].ids.some(id => !values.some(part => part[key].includes(id))))
+    if (dropped && !window.confirm(t('Remove assignments omitted from both parts?'))) return null
+    return { action, id: item.id, fields: { parts: values } }
+  })
+}

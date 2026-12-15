@@ -1,0 +1,72 @@
+// Each category produces alternative IDs. Null means no known assignment.
+const dimensions = {
+  resources: a => [a.resource],
+  coaches: a => a.coaches.ids,
+  groups: a => a.groups.ids,
+  types: a => [a.type]
+}
+
+export function preferences() {
+  return {
+    view: 'resources', period: 'day', zoom: 4, hideEmpty: false,
+    density: { day: 'detailed', week: 'compact' },
+    filters: Object.fromEntries(Object.keys(dimensions).map(key => [key, new Set()])),
+    selectedNames: new Map(), filtersOpen: false
+  }
+}
+
+function values(item, key) {
+  const ids = dimensions[key](item)
+  return ids.length ? ids : [null]
+}
+
+export function filterItems(items, filters) {
+  return items.filter(item => Object.entries(filters).every(([key, selected]) =>
+    !selected.size || values(item, key).some(id => selected.has(id))))
+}
+
+export const palette = ['green', 'blue', 'orange', 'pink', 'gray', 'purple', 'teal', 'gold']
+
+// Optional leading IDs. The rest follow the complete source catalogue order.
+const preferredOrder = []
+export function orderResources(resources) {
+  const rank = id => preferredOrder.includes(id) ? preferredOrder.indexOf(id) : preferredOrder.length
+  return [...resources].sort((a, b) => rank(a.id) - rank(b.id))
+}
+
+export function resourceStyles(resources) {
+  return new Map(resources.map(({ id }, index) => [id, palette[index % palette.length]]))
+}
+
+export function lanesFor(items, options, resources) {
+  const { view, filters, hideEmpty } = options
+  const selected = filters[view]
+  const lanes = new Map()
+  if (view === 'resources' && !hideEmpty) {
+    for (const { id } of resources) if (!selected.size || selected.has(id)) lanes.set(id, [])
+  }
+  for (const item of items) {
+    for (const id of values(item, view)) {
+      if (selected.size && !selected.has(id)) continue
+      if (!lanes.has(id)) lanes.set(id, [])
+      lanes.get(id).push(item)
+    }
+  }
+  if (view === 'resources') {
+    return resources.filter(r => lanes.has(r.id)).map(r => [r.id, lanes.get(r.id)])
+  }
+  return [...lanes].sort(([a], [b]) => a === null ? 1 : b === null ? -1 : a.localeCompare(b))
+}
+
+export function choices(items, bundle, resources) {
+  const result = { resources: new Map(resources.map(r => [r.id, r.name])), types: new Map() }
+  for (const key of ['coaches', 'groups']) {
+    const refs = new Map(bundle[key].map(r => [r.id, r.name]))
+    result[key] = new Map()
+    for (const item of items) {
+      for (const id of values(item, key)) result[key].set(id, refs.get(id))
+    }
+  }
+  for (const item of items) result.types.set(item.type, item.label)
+  return result
+}
