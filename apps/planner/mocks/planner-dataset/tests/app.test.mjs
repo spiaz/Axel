@@ -8,12 +8,17 @@ class Node {
   children = []
   style = {}
   listeners = {}
-  append(...nodes) { this.children.push(...nodes) }
+  append(...nodes) {
+    for (const node of nodes) if (typeof node === 'object') node.parentElement = this
+    this.children.push(...nodes)
+  }
+  focus() {}
   replaceChildren(...nodes) { this.children = nodes }
-  addEventListener(event, handler) { this.listeners[event] = handler; this[event] = handler }
+  addEventListener(event, handler) { this.listeners[event] = handler; if (event !== 'close') this[event] = handler }
   setAttribute(key, value) { this[key] = value }
   showModal() { this.open = true }
-  close() { this.open = false }
+  removeEventListener(event) { delete this.listeners[event] }
+  close() { this.open = false; this.listeners.close?.() }
   set innerHTML(value) { throw new Error('HTML parsing is forbidden: ' + value) }
   nodes() { return [this, ...this.children.flatMap(child => child.nodes())] }
 }
@@ -194,4 +199,50 @@ test('demo warning remains explicit before authentication in both languages', as
   assert.equal(banner.textContent, 'Démonstrateur — Planning non officiel.')
   env.en.click()
   assert.equal(banner.textContent, 'Demonstrator — Unofficial schedule.')
+})
+
+test('New week defaults to the latest Monday plus seven days and opens a bilingual empty draft', async t => {
+  globalThis.window = new Node()
+  t.after(() => { delete globalThis.window })
+  const env = await open(t)
+  const index = { ...toIndex(model), editable: true, templates: [] }
+  index.weeks.reverse()
+  const base = responses['/api/weeks/SYN-B']
+  let command
+  const draft = { code: 'NEXT', dateStart: '2032-03-15', isoWeek: 12, status: 'draft' }
+  globalThis.fetch = async (url, options) => {
+    if (url === '/api/weeks') return Response.json(index)
+    if (url === '/api/weeks/SYN-B') return Response.json({ ...base, activities: [] })
+    if (url === '/api/edit') {
+      command = JSON.parse(options.body)
+      return Response.json({ ...base, week: draft, dirty: true, activities: [],
+        index: { ...index, weeks: [...index.weeks, draft] } })
+    }
+    return Response.json(responses[url])
+  }
+  await submit(env, 'sample')
+  find(env, 'New week').click()
+  const form = env.dialog.children[0]
+  const date = form.nodes().find(n => n.type === 'date')
+  assert.equal(date.value, draft.dateStart)
+  const code = form.nodes().find(n => n.maxLength === 100)
+  code.value = draft.code
+  date.value = '2032-03-16'
+  await form.submit({ preventDefault() {} })
+  assert.equal(command, undefined)
+  date.value = draft.dateStart
+  await form.submit({ preventDefault() {} })
+  assert.equal(command.action, 'createWeek')
+  assert.equal(command.fields.mode, 'blank')
+  assert.equal(command.fields.includeCP, false)
+  assert.ok(titleOf(env).endsWith('NEXT'))
+  assert.ok(find(env, 'Draft'))
+  assert.ok(find(env, 'No imported source for this week.'))
+  assert.ok(!find(env, 'Source fidelity'))
+  assert.ok(find(env, 'New activity'))
+  assert.ok(find(env, 'Unsaved changes'))
+  assert.equal(env.main.nodes().find(n => n['aria-label'] === 'Week' && n.children.length === 3).value, 'NEXT')
+  env.fr.click()
+  assert.ok(find(env, 'Brouillon'))
+  assert.ok(find(env, 'Nouvelle semaine'))
 })

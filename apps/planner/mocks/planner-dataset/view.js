@@ -1,5 +1,5 @@
 import { gestures } from './gestures.js'
-import { openForm, operationForm } from './editor.js'
+import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
 import { choices, filterItems, lanesFor, preferences, resourceStyles } from './consultation.js'
 import { project, tracks } from './adapter.js'
@@ -125,6 +125,10 @@ function details(dialog, state, members) {
       row.append(element('p', warnings.map(u => t(u.code).replaceAll('-', ' ')).join(' · '), 'detail-warning'))
     if (item.comment) row.append(element('p', item.comment, 'planning-comment'))
     const info = technicalDetails(item)
+    if (item.copiedFrom) {
+      const { week, templateName } = item.copiedFrom
+      info.append(element('p', [t('Copied from'), week, templateName].filter(Boolean).join(' · ')))
+    }
     if (item.sourceWindow) {
       const source = item.sourceWindow
       const week = state.index.weeks.find(w => w.code === source.week)
@@ -471,15 +475,34 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   bar.append(element('h1', period + ' · ' + t('Seasonal week') + ' ' + week.code),
     element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone),
     element('div', '', 'push'))
-  for (const entry of index.weeks)
-    bar.append(button(t('Week') + ' ' + entry.code, () => navigate(entry.code, day),
-      entry.code === week.code ? 'primary' : ''))
+  if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
+  if (index.weeks.length > 2) {
+    const select = element('select')
+    select.setAttribute('aria-label', t('Week'))
+    for (const entry of [...index.weeks].sort((a, b) => a.dateStart.localeCompare(b.dateStart))) {
+      const option = element('option', [entry.code, entry.dateStart, entry.status === 'draft' && t('Draft')].filter(Boolean).join(' · '))
+      option.value = entry.code
+      select.append(option)
+    }
+    select.value = week.code
+    select.addEventListener('change', () => {
+      const code = select.value
+      select.value = week.code
+      navigate(code, day)
+    })
+    bar.append(select)
+  } else {
+    for (const entry of index.weeks)
+      bar.append(button(t('Week') + ' ' + entry.code, () => navigate(entry.code, day),
+        entry.code === week.code ? 'primary' : ''))
+  }
   const counts = element('section', '', 'panel fidelity')
-  counts.append(element('b', t('Source fidelity')),
+  if (!s) counts.append(element('b', t('No imported source for this week.')))
+  else counts.append(element('b', t('Source fidelity')),
     element('p', s.blocks + ' ' + t('source blocks') + ' · ' + s.alternativeBlocks + ' ' + t('flagged alternative')),
     element('p', s.activities + ' ' + t('source activities') + ' · ' + s.alternativeActivities + ' ' + t('in alternative blocks')),
-    element('p', s.retainedForOccupancy + ' ' + t('retained for possible occupancy indicators (non-alternative, timed)')),
-    element('b', t('Shown') + ' · ' + count(items.length), 'tag active'))
+    element('p', s.retainedForOccupancy + ' ' + t('retained for possible occupancy indicators (non-alternative, timed)')))
+  counts.append(element('b', t('Shown') + ' · ' + count(items.length), 'tag active'))
   main.replaceChildren(bar, counts)
   if (state.editor) {
     const { editor } = state
@@ -492,7 +515,22 @@ export function show(state, main, dialog, navigate, render = () => {}) {
       const save = button(t('Save'), () => editor.submit({ action: 'save' }), 'primary')
       create.disabled = editor.busy
       save.disabled = editor.busy || !editor.dirty
-      tools.append(create, save)
+      const newWeek = button(t('New week'), () => weekForm(dialog, state))
+      const snapshot = button(t('Save as template'), () => weekForm(dialog, state, true))
+      newWeek.disabled = snapshot.disabled = editor.busy
+      tools.append(create, newWeek, snapshot, save)
+      const entries = index.templates ?? []
+      const menu = element('details')
+      menu.append(element('summary', t('Templates') + ' (' + entries.length + ')'))
+      for (const template of entries) {
+        const line = element('div', '', 'row')
+        line.append(element('b', template.name), button(t('Delete'), () => {
+          if (window.confirm(t('Delete template?') + ' ' + template.name))
+            editor.submit({ action: 'deleteTemplate', id: template.id, fields: { confirmed: true } })
+        }))
+        menu.append(line)
+      }
+      tools.append(menu)
     }
     const status = element('strong', [editor.dirty && t('Unsaved changes'), t(editor.message)].filter(Boolean).join(' · '))
     status.setAttribute('role', 'status')

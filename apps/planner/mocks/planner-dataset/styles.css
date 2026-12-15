@@ -181,3 +181,8 @@ button:disabled{opacity:.55;cursor:default}
 .activity-form h3{margin:6px 0 0}
 .activity-form select{min-width:0;max-width:100%}
 .demo{background:#fff0c9;color:#663a06;border-bottom:1px solid #e5c481;text-align:center;font-weight:700;padding:9px 14px}
+.week-form .wide{grid-column:1/-1}
+.week-form .include-cp:not([hidden]){display:flex;gap:8px;align-items:center}
+.week-form p{color:#385672}
+.week-form input[type=date]{min-width:0}
+.editing details b{overflow-wrap:anywhere}

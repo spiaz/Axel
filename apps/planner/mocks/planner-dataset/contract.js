@@ -455,3 +455,19 @@ export function toWeekPayload(model, code) {
     groups: pick(model.references.groups, used.groups)
   }
 }
+
+// Calendar arithmetic stays in UTC so local daylight saving cannot shift a day.
+export function plusDays(dateStart, days) {
+  const date = new Date(dateStart + 'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+export function draftWeek(code, dateStart, existing) {
+  if (!isDate(dateStart) || new Date(dateStart + 'T00:00:00Z').getUTCDay() !== 1 ||
+      !isDate(plusDays(dateStart, 6))) throw new Error('Monday required')
+  if (typeof code !== 'string' || !/^[A-Za-z0-9_-]+$/.test(code)) throw new Error('Invalid week code')
+  if (existing.some(w => w.dateStart === dateStart || w.code.toLowerCase() === code.toLowerCase()))
+    throw new Error('Week already exists')
+  return { code, dateStart, isoWeek: isoWeek(dateStart), status: 'draft' }
+}

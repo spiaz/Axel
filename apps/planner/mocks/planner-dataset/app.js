@@ -33,6 +33,8 @@ const editor = {
     render()
     try {
       current.bundle = await submitChange(secret, { ...command, currentWeek: current.bundle.week.code })
+      if (current.bundle.index) index = current.bundle.index
+      if (command.action === 'createWeek') current.day = 0
       editor.selected = null
       editor.dirty = current.bundle.dirty
       editor.message = saving ? 'Saved' : ''
