@@ -120,6 +120,44 @@ file prevent saving. On failure keep the process running and retry after
 correcting the problem. Reloading the page discards form drafts but keeps
 applied changes in memory. Stopping the process loses unsaved changes.
 
+### Draft weeks and named templates
+
+In an editable resource or coach view choose **New week**. Enter a unique
+seasonal code (letters A–Z, digits, underscores and hyphens) and a Monday.
+The suggested date is seven days after the latest Monday in the schedule.
+Check the Monday–Sunday range and calculated ISO week number. The seasonal
+code is independent of ISO numbering. Duplicate codes (ignoring case) and
+duplicate start dates are refused.
+
+Start blank, copy an existing week or select a named template. Confirm with
+**Create draft** to open the new week on Monday. Existing filters still
+apply. Use the week selector once the schedule has more than two weeks.
+Drafts have working counts and no imported source totals. Imported weeks
+retain their source summaries and receive no approval status. Creating a
+draft never validates or publishes it.
+
+Choose **Save as template** to capture the entire current working week,
+including applied changes outside the visible filters. Give the snapshot
+a unique name. The **Templates** list supports deletion after confirmation.
+Changing the source week or deleting a template leaves existing copies
+intact. Templates cannot be edited, archived or marked as default.
+
+Copies keep the relative day, time and timing provenance, resource, type,
+coach and group assignments and planning comment. Each new activity has
+a fresh UUID and a reference to its source activity and week, plus the
+template ID and name when applicable. Cancelled, merged-away and alternative
+activities are omitted. No individual participants, absences, edit history
+or validation state are carried over.
+
+Private lessons are excluded by default. To reuse their slots, opt in
+when capturing a template and again when creating a week from it. Direct
+week copies require a single opt-in. This provisional option copies slots
+and assignments without confirming any participant.
+
+Week creation, template creation and deletion stay in memory until **Save**.
+Save before stopping the server. After restart, select the draft from the
+week list to continue editing.
+
 ### Current limits
 
 - After a merge, only the retained comment is visible. Other comments
@@ -212,10 +250,10 @@ backup recovery and the unofficial banner through the actual proxy.
 - `GET /api/resources` returns only the ordered resource IDs and names,
   including unused resources. It uses the same authentication as the weeks.
 - `GET /api/weeks` returns the week index only: season, timezone, and for each
-  week its code, Monday start date and ISO week number. No activity and no
-  reference data.
+  week its code, Monday start date and ISO week number. Editing also exposes
+  draft status and template IDs and names. No template contents or activities.
 - `GET /api/weeks/<code>` returns one week. Week codes are matched exactly
-  against the codes loaded at startup. Anything else (unknown code, query
+  against the current schedule, including newly created drafts. Anything else (unknown code, query
   string, escaped text, path traversal, prototype names) returns 404.
   The read-only payload holds that week's blocks and only the coaches, groups and
   resources it uses. Administrative reference fields (divisions, packages,
@@ -366,7 +404,13 @@ Use the individual daily detail actions for business operations.
   the UUID. The second gets a new UUID and a splitFrom link. Both keep
   the original source reference, when present. No continuity is required.
 
-The server reads working formats 1 and 2. The first explicit save after
-a merge or split writes version 2 with optional participantItems, splitFrom
-and replacedBy fields. The previous file is backed up as usual. Opening
-a schedule never upgrades it. Earlier editors cannot read version 2.
+## Working file compatibility
+
+The server reads versions 1, 2 and 3. Version 1 stores the initial snapshot
+and editable activities. A merge or split requires at least version 2
+with optional participantItems, splitFrom and replacedBy fields. Saving
+with drafts or templates uses version 3, adding drafts, templates and
+optional copiedFrom references. Existing activity UUIDs are retained.
+Opening a file never upgrades it. Explicit save backs up the previous
+file before atomic replacement. Unsupported versions are refused. Use a
+version 3 capable editor to reopen a version 3 file.

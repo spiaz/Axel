@@ -1,5 +1,18 @@
 // Only interface strings and documented codes go through the dictionary.
 const fr = {
+  'New week': 'Nouvelle semaine', Draft: 'Brouillon', 'Create draft': 'Créer le brouillon',
+  'Save as template': 'Créer un modèle de cette semaine', 'Template name': 'Nom du modèle',
+  'Create template': 'Créer le modèle', Templates: 'Modèles', Delete: 'Supprimer',
+  'Delete template?': 'Supprimer ce modèle ?', 'Copied from': 'Copié depuis',
+  'No imported source for this week.': 'Aucune source importée pour cette semaine.',
+  'Blank week': 'Semaine vierge', 'From a week': 'Depuis une semaine',
+  'From a template': 'Depuis un modèle', 'Copy from': 'Copier depuis', Initialisation: 'Initialisation',
+  'Enter a unique template name.': 'Saisissez un nom de modèle distinct.',
+  'Monday required': 'Choisissez un lundi.', 'Week already exists': 'Ce code ou ce lundi existe déjà.',
+  'Invalid week code': 'Utilisez des lettres sans accent, des chiffres, des tirets ou des tirets bas.',
+  'Include private lesson slots': 'Inclure les créneaux de cours privés',
+  'Only active, non-alternative slots are copied. Individual participants are never copied.':
+    'Seuls les créneaux actifs hors alternatives sont repris. Aucun participant individuel n’est reconduit.',
   'Demonstrator — Unofficial schedule.': 'Démonstrateur — Planning non officiel.',
   'Remove assignments omitted from both parts?': 'Retirer les affectations omises des deux activités ?',
   Merge: 'Fusionner', Split: 'Scinder', Selected: 'Sélectionnée',

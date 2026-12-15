@@ -95,11 +95,12 @@ export function createSession({ source = fixture, working, bind = '127.0.0.1', p
   const page = assets.get('/').body.toString().replace('{{source}} · Read only',
     working ? 'Working schedule · Edit' : source === fixture ? 'Synthetic data · Read only' : 'Private data · Read only')
     .replace('{{banner}}', demo ? '<div id="demo" class="demo">Démonstrateur — Planning non officiel.</div>' : '')
-  const weekly = code => {
+  const weekly = (code, refresh = false) => {
     const raw = payloads.weeks.get(code)
     if (!working && code !== reviewWeek) return raw
     const bundle = working ? working.week(code) : JSON.parse(raw)
-    if (code === reviewWeek) bundle.week.reviewPending = true
+    if (refresh) bundle.index = working.index()
+    if (code === reviewWeek && !bundle.week.status) bundle.week.reviewPending = true
     return JSON.stringify(bundle)
   }
   const secret = credential ?? randomBytes(32).toString('hex')
@@ -138,21 +139,25 @@ export function createSession({ source = fixture, working, bind = '127.0.0.1', p
           }
           const command = JSON.parse(body)
           const keys = req.url === '/api/save' ? ['action', 'currentWeek'] : ['action', 'currentWeek', 'id', 'fields']
-          if (Object.keys(command).some(k => !keys.includes(k)) || !payloads.weeks.has(command.currentWeek)) return send(400)
+          if (Object.keys(command).some(k => !keys.includes(k)) || !working.hasWeek(command.currentWeek)) return send(400)
           if (req.url === '/api/save' && command.action !== 'save') return send(400)
-          if (req.url === '/api/edit') working.apply(command)
-          else {
+          let code = command.currentWeek
+          if (req.url === '/api/edit') {
+            const result = working.apply(command)
+            if (command.action === 'createWeek') code = result
+          } else {
             try { working.save() } catch { return send(500) }
           }
-          return send(200, weekly(command.currentWeek), 'application/json')
+          return send(200, weekly(code, ['createWeek', 'createTemplate', 'deleteTemplate'].includes(command.action)), 'application/json')
         } catch { return send(400) }
       }
       if (req.url === '/api/resources') return send(200, payloads.resources, 'application/json')
-      if (req.url === '/api/weeks') return send(200, working ? JSON.stringify({ ...JSON.parse(payloads.index), editable: true }) : payloads.index, 'application/json')
+      if (req.url === '/api/weeks') return send(200, working ? JSON.stringify(working.index()) : payloads.index, 'application/json')
       // Exact lookup in a Map of known codes: any other text, query or escape is a 404.
-      const week = req.url.startsWith('/api/weeks/') ? payloads.weeks.get(req.url.slice('/api/weeks/'.length)) : undefined
-      if (!week) return send(404)
-      const result = weekly(req.url.slice('/api/weeks/'.length))
+      if (!req.url.startsWith('/api/weeks/')) return send(404)
+      const code = req.url.slice('/api/weeks/'.length)
+      if (!(working ? working.hasWeek(code) : payloads.weeks.has(code))) return send(404)
+      const result = weekly(code)
       return send(200, result, 'application/json')
     }
     const asset = assets.get(req.url)

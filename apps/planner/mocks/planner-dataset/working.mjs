@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, writeFileSync, renameSync, unlinkSync, linkSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { normalizeSource, toWeekPayload, TYPE_LABELS } from './contract.js'
+import { normalizeSource, toWeekPayload, toIndex, draftWeek, TYPE_LABELS } from './contract.js'
 import { project } from './adapter.js'
+
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 
 function check(valid) {
   if (!valid) throw new Error('Invalid working schedule')
@@ -52,7 +54,9 @@ export function openWorking(referencePath) {
   const document = bytes === undefined
     ? { version: 1, source: JSON.parse(readPrivate(referencePath)), activities: [] }
     : JSON.parse(bytes)
-  check([1, 2].includes(document.version) && Array.isArray(document.activities))
+  check([1, 2, 3].includes(document.version) && Array.isArray(document.activities))
+  if (document.version === 3) check(Array.isArray(document.drafts) && Array.isArray(document.templates))
+  else check(!('drafts' in document) && !('templates' in document))
   const model = normalizeSource(document.source)
   const refs = model.references
   const weeks = new Map(model.weeks.map(w => [w.code, toWeekPayload(model, w.code)]))
@@ -66,17 +70,48 @@ export function openWorking(referencePath) {
     }
   }
 
+  const baseIndex = toIndex(model)
+  const drafts = []
+  const templates = new Map()
+  const catalogue = () => [...baseIndex.weeks, ...drafts]
+  function index() {
+    return { ...baseIndex, editable: true, weeks: catalogue(),
+      templates: [...templates.values()].map(({ id, name }) => ({ id, name })) }
+  }
+  function register(meta) {
+    const { contract, season, timezone } = baseIndex
+    weeks.set(meta.code, { contract, season, timezone, extractionVersion: model.extractionVersion, week: meta })
+    drafts.push(meta)
+  }
+  for (const meta of document.drafts ?? []) {
+    const parsed = draftWeek(meta.code, meta.dateStart, catalogue())
+    check(meta.status === 'draft' && meta.isoWeek === parsed.isoWeek)
+    register(parsed)
+  }
+
   function validate(row) {
     const { fields: f, origin, id } = row
     const original = originals.get(origin)
-    check(typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id))
+    check(typeof id === 'string' && UUID.test(id))
     check(typeof row.cancelled === 'boolean' && typeof row.explicit === 'boolean')
     check(origin === null || original)
+    const copy = row.copiedFrom
+    if (copy) {
+      check(origin === null && weeks.has(copy.week) && typeof copy.activityId === 'string')
+      check(['unknown', 'block', 'activity'].includes(copy.timeSource))
+      check((copy.span === null) === (copy.timeSource === 'unknown'))
+      if (copy.sourceKey !== undefined) check(originals.has(copy.sourceKey))
+      if (copy.templateId !== undefined) check(UUID.test(copy.templateId) && typeof copy.templateName === 'string')
+    }
+    const reference = original ?? originals.get(copy?.sourceKey)
     check(weeks.has(f.week) && Number.isInteger(f.day) && f.day >= 0 && f.day <= 6)
     check(refs.resources.has(f.resource) && typeof f.type === 'string' &&
-      (Object.hasOwn(TYPE_LABELS, f.type) || original?.type === f.type))
+      (Object.hasOwn(TYPE_LABELS, f.type) || reference?.type === f.type))
     check(typeof f.comment === 'string' && f.comment.length <= 2000)
-    if (!row.explicit) check(original && f.span?.start === original.span?.start && f.span?.end === original.span?.end)
+    if (!row.explicit) {
+      const initial = original ?? copy
+      check(initial && same(f.span, initial.span))
+    }
     if (f.span !== null) {
       const { start, end } = f.span
       check(Object.keys(f.span).every(k => ['start', 'end'].includes(k)))
@@ -85,7 +120,7 @@ export function openWorking(referencePath) {
     for (const key of ['coaches', 'groups']) {
       const ids = f[key]
       check(Array.isArray(ids) && new Set(ids).size === ids.length)
-      for (const value of ids) check(refs[key].has(value) || original?.[key].ids.includes(value))
+      for (const value of ids) check(refs[key].has(value) || reference?.[key].ids.includes(value))
     }
     if (row.participantItems !== undefined) {
       const known = new Set()
@@ -106,6 +141,7 @@ export function openWorking(referencePath) {
   const rows = new Map()
   const remaining = new Set(originals.keys())
   for (const row of document.activities) {
+    check(document.version === 3 || !row.copiedFrom)
     validate(row)
     check(!rows.has(row.id))
     if (row.origin !== null && !row.splitFrom) check(remaining.delete(row.origin))
@@ -123,6 +159,22 @@ export function openWorking(referencePath) {
       }
     }
   }
+  function addTemplate(template) {
+    const { name, id, items, week } = template
+    check(typeof name === 'string' && name.trim() && name === name.trim() && name.length <= 100)
+    check(![...templates.values()].some(t => t.name.toLowerCase() === name.toLowerCase()))
+    check(weeks.has(week) && !templates.has(id) && !rows.has(id) && Array.isArray(items))
+    check(typeof id === 'string' && UUID.test(id))
+    for (const { fields, copiedFrom } of items) {
+      check(fields.week === week && copiedFrom.week === week && rows.has(copiedFrom.activityId))
+      validate({ id, fields, copiedFrom, origin: null, cancelled: false, explicit: false })
+    }
+    templates.set(id, template)
+  }
+  for (const row of rows.values()) {
+    if (row.copiedFrom) check(rows.has(row.copiedFrom.activityId) && row.id !== row.copiedFrom.activityId)
+  }
+  for (const template of document.templates ?? []) addTemplate(template)
   if (bytes === undefined) {
     bytes = encode(document)
     publish(path, bytes, true)
@@ -132,6 +184,7 @@ export function openWorking(referencePath) {
     const original = originals.get(row.origin)
     const f = row.fields
     const created = !original || row.splitFrom
+    const reference = original ?? originals.get(row.copiedFrom?.sourceKey)
     const participants = row.participantItems ? {
       state: row.participantItems.length ? 'listed' : 'none', items: row.participantItems
     } : original?.participants ?? (row.copiedParticipants?.length
@@ -142,10 +195,12 @@ export function openWorking(referencePath) {
       block: original?.block ?? { id: null, alternate: false, size: 1 },
       countable: original?.countable ?? true,
       sourceWindow: original ? { week: original.week, day: original.day, span: original.span, timeSource: original.timeSource } : null,
-      timeSource: row.explicit ? 'activity' : original.timeSource,
-      label: TYPE_LABELS[f.type] ?? original.label,
-      coaches: assignments(f.coaches, original?.coaches),
-      groups: assignments(f.groups, original?.groups),
+      timeSource: row.explicit ? 'activity' : (original ?? row.copiedFrom).timeSource,
+      copiedFrom: row.copiedFrom && { week: row.copiedFrom.week, activityId: row.copiedFrom.activityId,
+        templateId: row.copiedFrom.templateId, templateName: row.copiedFrom.templateName },
+      label: TYPE_LABELS[f.type] ?? original?.label ?? 'Activity',
+      coaches: assignments(f.coaches, reference?.coaches),
+      groups: assignments(f.groups, reference?.groups),
       uncertainties: original?.uncertainties ?? [],
       change: created ? 'Created' : row.explicit || !same(f, editable(original)) ? 'Modified' : '',
       replacedBy: row.replacedBy, splitFrom: row.splitFrom, cancelled: row.cancelled
@@ -211,7 +266,67 @@ export function openWorking(referencePath) {
     return commit(changes)
   }
 
+  // Snapshot editable values only. No participant, lifecycle or validation records.
+  function snapshot(week, includeCP) {
+    check(weeks.has(week))
+    const items = []
+    for (const row of rows.values()) {
+      if (row.fields.week !== week || row.cancelled || row.replacedBy ||
+          (row.fields.type === 'cp' && !includeCP)) continue
+      const item = materialize(row)
+      if (item.block.alternate) continue
+      const copiedFrom = { week, activityId: row.id, timeSource: item.timeSource,
+        span: item.span, sourceKey: row.origin ?? row.copiedFrom?.sourceKey }
+      items.push(structuredClone({ fields: row.fields, copiedFrom }))
+    }
+    return items
+  }
+
+  function createWeek({ code, dateStart, mode, source, includeCP = false }) {
+    const meta = draftWeek(code, dateStart, catalogue())
+    check(typeof includeCP === 'boolean')
+    let items = []
+    let template
+    if (mode === 'week') items = snapshot(source, includeCP)
+    else if (mode === 'template') {
+      template = templates.get(source)
+      check(template)
+      items = template.items.filter(item => includeCP || item.fields.type !== 'cp')
+    } else check(mode === 'blank')
+    const ids = new Set()
+    const copies = items.map(item => {
+      const { fields, copiedFrom } = structuredClone(item)
+      const id = randomUUID()
+      check(!rows.has(id) && !ids.has(id))
+      ids.add(id)
+      if (template) Object.assign(copiedFrom, { templateId: template.id, templateName: template.name })
+      const row = { id, fields, copiedFrom, origin: null, explicit: false, cancelled: false }
+      validate(row)
+      fields.week = code
+      return row
+    })
+    register(meta)
+    for (const row of copies) rows.set(row.id, row)
+    dirty = true
+    return code
+  }
+
   function apply({ action, id, fields }) {
+    if (action === 'createWeek') return createWeek(fields)
+    if (action === 'createTemplate') {
+      const { name, week, includeCP = false } = fields
+      check(typeof includeCP === 'boolean')
+      const key = randomUUID()
+      addTemplate({ id: key, name: name.trim(), week, items: snapshot(week, includeCP) })
+      dirty = true
+      return key
+    }
+    if (action === 'deleteTemplate') {
+      check(fields.confirmed === true && templates.has(id))
+      templates.delete(id)
+      dirty = true
+      return id
+    }
     const current = rows.get(id)
     check(action === 'create' ? id === undefined : current)
     check(!current?.replacedBy)
@@ -256,12 +371,14 @@ export function openWorking(referencePath) {
     check(readPrivate(path) === bytes)
     // Older editors must not silently reactivate merged rows or ignore a split.
     const activities = [...rows.values()]
-    const version = activities.some(row => row.replacedBy || row.splitFrom) ? 2 : document.version
-    const next = encode({ ...document, version, activities })
+    const extended = document.version === 3 || drafts.length || templates.size
+    const version = extended ? 3 : (activities.some(row => row.replacedBy || row.splitFrom) ? 2 : document.version)
+    const next = encode({ ...document, version, activities,
+      ...(extended ? { drafts, templates: [...templates.values()] } : {}) })
     publish(path + '.bak', bytes)
     publish(path, next)
     bytes = next
     dirty = false
   }
-  return { source: document.source, week, apply, save, get dirty() { return dirty } }
+  return { source: document.source, index, hasWeek: code => weeks.has(code), week, apply, save, get dirty() { return dirty } }
 }

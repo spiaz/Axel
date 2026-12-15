@@ -1,4 +1,4 @@
-import { TYPE_LABELS, parseClock } from './contract.js'
+import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
 
 export const time = n => [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, '0')).join(':')
@@ -113,12 +113,12 @@ export function openForm(dialog, state, action, item) {
   }, week)
 }
 
-function finish(dialog, state, form, command, focus) {
+function finish(dialog, state, form, command, focus, submitLabel = 'Apply') {
   const { editor } = state
   const t = key => translate(state.language, key)
   const error = node('p')
   error.setAttribute('role', 'alert')
-  const apply = node('button', t('Apply'))
+  const apply = node('button', t(submitLabel))
   apply.className = 'primary'
   apply.type = 'submit'
   const close = node('button', t('Close'))
@@ -270,4 +270,95 @@ export function operationForm(dialog, state, item, action) {
     if (dropped && !window.confirm(t('Remove assignments omitted from both parts?'))) return null
     return { action, id: item.id, fields: { parts: values } }
   })
+}
+
+export function weekForm(dialog, state, template = false) {
+  const { weeks, templates = [] } = state.index
+  const t = key => translate(state.language, key)
+  const form = node('form')
+  form.className = 'activity-form week-form'
+  form.autocomplete = 'off'
+  function field(title, tag = 'input') {
+    const label = node('label', t(title))
+    label.className = 'wide'
+    const input = node(tag)
+    input.required = true
+    label.append(input)
+    form.append(label)
+    return input
+  }
+  function option(select, value, text) {
+    const el = node('option', text)
+    el.value = value
+    select.append(el)
+    return el
+  }
+  form.append(node('h2', t(template ? 'Save as template' : 'New week')))
+  const current = state.bundle.week
+  const key = field(template ? 'Template name' : 'Seasonal week')
+  key.maxLength = 100
+  const feedback = node('p')
+  feedback.setAttribute('role', 'alert')
+  const include = node('label')
+  include.className = 'wide include-cp'
+  const cp = node('input')
+  cp.type = 'checkbox'
+  include.append(cp, node('span', t('Include private lesson slots')))
+  let command
+  if (template) {
+    form.append(node('p', current.code + ' · ' + current.dateStart))
+    command = () => {
+      const name = key.value.trim()
+      if (!name || templates.some(entry => entry.name.toLowerCase() === name.toLowerCase())) {
+        feedback.textContent = t('Enter a unique template name.')
+        return null
+      }
+      return { action: 'createTemplate', fields: { name, week: current.code, includeCP: cp.checked } }
+    }
+  } else {
+    const latest = weeks.reduce((a, b) => a.dateStart > b.dateStart ? a : b)
+    const monday = field('Monday')
+    monday.type = 'date'
+    monday.value = plusDays(latest.dateStart, 7)
+    const dates = node('p')
+    form.append(dates)
+    function preview() {
+      const date = monday.value
+      dates.textContent = date && new Date(date + 'T00:00:00Z').getUTCDay() === 1
+        ? date + ' – ' + plusDays(date, 6) + ' · ' + t('ISO week') + ' ' + isoWeek(date)
+        : t('Monday required')
+      feedback.textContent = ''
+    }
+    preview()
+    monday.addEventListener('input', preview)
+    const mode = field('Initialisation', 'select')
+    option(mode, 'blank', t('Blank week'))
+    option(mode, 'week', t('From a week'))
+    option(mode, 'template', t('From a template')).disabled = !templates.length
+    mode.value = 'blank'
+    const source = field('Copy from', 'select')
+    function refresh() {
+      source.replaceChildren()
+      source.disabled = include.hidden = source.parentElement.hidden = mode.value === 'blank'
+      cp.checked = false
+      if (mode.value === 'week') {
+        for (const w of weeks) option(source, w.code, w.code + ' · ' + w.dateStart)
+        source.value = current.code
+      } else if (mode.value === 'template') {
+        for (const entry of templates) option(source, entry.id, entry.name)
+      }
+    }
+    mode.addEventListener('change', refresh)
+    refresh()
+    command = () => {
+      const code = key.value.trim()
+      try { draftWeek(code, monday.value, weeks) }
+      catch (error) { feedback.textContent = t(error.message); return null }
+      return { action: 'createWeek', fields: { code, dateStart: monday.value, mode: mode.value,
+        source: source.value, includeCP: cp.checked } }
+    }
+  }
+  form.append(include, node('p', t('Only active, non-alternative slots are copied. Individual participants are never copied.')),
+    feedback)
+  finish(dialog, state, form, command, key, template ? 'Create template' : 'Create draft')
 }

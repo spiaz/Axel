@@ -219,3 +219,170 @@ test('split requires complete exclusive participant distribution and validates b
   assert.deepEqual(b.coaches.ids, [])
   assert.deepEqual([...b.participants.items, ...a.participants.items], original.participants.items)
 })
+
+const newWeek = (work, fields = {}) => work.apply({ action: 'createWeek', fields: {
+  code: 'D-1', dateStart: '2032-03-15', mode: 'blank', ...fields
+} })
+const template = (work, name, includeCP = false) => work.apply({ action: 'createTemplate',
+  fields: { week: 'SYN-A', name, includeCP } })
+
+test('blank draft has its own seasonal code, handles ISO year rollover and rejects collisions', t => {
+  const { work, path, ref } = setup(t)
+  const before = read(path)
+  for (const fields of [{ dateStart: '2032-03-16' }, { dateStart: '2032-02-30' },
+    { dateStart: '2032-03-08' }, { code: 'syn-a' }, { code: 'bad/path' }, { mode: 'other' }])
+    assert.throws(() => newWeek(work, fields))
+  assert.equal(work.dirty, false)
+  newWeek(work, { code: 'Season-42', dateStart: '2032-12-27' })
+  assert.equal(work.week('Season-42').week.isoWeek, 53)
+  newWeek(work, { dateStart: '2033-01-03' })
+  const draft = work.week('D-1')
+  assert.deepEqual(draft.week, { code: 'D-1', dateStart: '2033-01-03', status: 'draft', isoWeek: 1 })
+  assert.deepEqual(project(draft), [])
+  assert.equal(work.week('SYN-A').week.status, undefined)
+  assert.throws(() => newWeek(work))
+  assert.throws(() => newWeek(work, { code: 'D-2', dateStart: draft.week.dateStart }))
+  assert.equal(read(path), before)
+  work.save()
+  assert.equal(JSON.parse(read(path)).version, 3)
+  assert.equal(read(path + '.bak'), before)
+  assert.deepEqual(openWorking(ref).index(), work.index())
+})
+
+test('copy retains useful fields and timing provenance, excluding alternatives, cancellations, merged rows and CP', t => {
+  const { work, rows, ref } = setup(t)
+  const [first, , third] = rows
+  work.apply({ action: 'update', id: first.id, fields: { ...first.fields, comment: 'Keep this' } })
+  work.apply({ action: 'merge', id: first.id, fields: { ids: [third.id, first.id], span: first.fields.span } })
+  work.apply({ action: 'cancel', id: rows[4].id })
+  const source = work.week('SYN-A').activities
+  newWeek(work, { mode: 'week', source: 'SYN-A' })
+  const copied = project(work.week('D-1'))
+  assert.equal(copied.length, 3)
+  assert.equal(copied[0].comment, 'Keep this')
+  assert.ok(copied.some(a => a.timeSource === 'unknown' && a.span === null))
+  assert.ok(copied.some(a => a.timeSource === 'block'))
+  for (const item of copied) {
+    const origin = source.find(a => a.id === item.copiedFrom.activityId)
+    assert.ok(origin && !origin.cancelled && !origin.block.alternate && origin.type !== 'cp')
+    assert.equal(item.copiedFrom.week, 'SYN-A')
+    assert.equal(item.sourceStatus, undefined)
+    for (const key of ['day', 'resource', 'type', 'span', 'comment', 'timeSource'])
+      assert.deepEqual(item[key], origin[key])
+    for (const key of ['groups', 'coaches']) assert.deepEqual(item[key].ids, origin[key].ids)
+  }
+  newWeek(work, { code: 'D-2', dateStart: '2032-03-22', mode: 'week', source: 'SYN-B' })
+  assert.equal(project(work.week('D-2')).length, 3)
+  assert.deepEqual(work.week('SYN-A').activities, source)
+  work.save()
+  const reopened = openWorking(ref)
+  assert.deepEqual(reopened.week('D-1'), work.week('D-1'))
+  const all = reopened.index().weeks.flatMap(w => reopened.week(w.code).activities)
+  assert.equal(new Set(all.map(a => a.id)).size, all.length)
+})
+
+test('named snapshots are independent, require CP opt-in and can be deleted without affecting drafts', t => {
+  const { work, rows, path, ref } = setup(t)
+  const initial = read(path)
+  const plain = template(work, 'Regular')
+  const id = template(work, 'With slots', true)
+  assert.throws(() => template(work, ' REGULAR '))
+  assert.throws(() => template(work, ' '))
+  assert.equal(initial, read(path))
+  const before = project(work.week('SYN-A'))
+  work.apply({ action: 'cancel', id: rows[0].id })
+  work.save()
+  const saved = JSON.parse(read(path))
+  assert.equal(saved.templates[0].items.length, 5)
+  assert.ok(!JSON.stringify(saved.templates).includes('SKA-1'))
+  const active = openWorking(ref)
+  assert.deepEqual(active.index().templates, [{ id: plain, name: 'Regular' }, { id, name: 'With slots' }])
+  newWeek(active, { mode: 'template', source: id })
+  assert.equal(project(active.week('D-1')).length, 5)
+  newWeek(active, { mode: 'template', source: id, includeCP: true, code: 'D-2', dateStart: '2032-03-22' })
+  const copy = project(active.week('D-2'))
+  assert.equal(copy.length, 6)
+  const cp = copy.find(a => a.type === 'cp')
+  assert.deepEqual(cp.participants.items, [])
+  assert.deepEqual(cp.span, before[1].span)
+  assert.deepEqual(cp.coaches.ids, before[1].coaches.ids)
+  assert.equal(cp.copiedFrom.templateId, id)
+  assert.equal(cp.copiedFrom.activityId, rows[1].id)
+  assert.throws(() => active.apply({ action: 'deleteTemplate', id, fields: { confirmed: false } }))
+  active.apply({ action: 'deleteTemplate', id, fields: { confirmed: true } })
+  assert.throws(() => newWeek(active, { mode: 'template', source: id, dateStart: '2032-03-29', code: 'D-3' }))
+  active.save()
+  const reopened = openWorking(ref)
+  assert.equal(reopened.index().templates.length, 1)
+  assert.deepEqual(project(reopened.week('D-2')), copy)
+})
+
+test('draft edits use existing commands, preserve v2 backup and reject unsupported formats', t => {
+  const { work, path, rows, ref } = setup(t)
+  const { id, fields } = rows[0]
+  const part = { ...fields, participants: [] }
+  work.apply({ action: 'split', id, fields: { parts: [part, part] } })
+  work.save()
+  const v2 = read(path)
+  assert.equal(JSON.parse(v2).version, 2)
+  const editor = openWorking(ref)
+  newWeek(editor)
+  const draft = { ...fields, week: 'D-1' }
+  const first = editor.apply({ action: 'create', fields: draft })
+  const second = editor.apply({ action: 'duplicate', id: first, fields: draft })
+  editor.apply({ action: 'cancel', id: second })
+  editor.apply({ action: 'restore', id: second })
+  editor.apply({ action: 'merge', id: first, fields: { ids: [first, second], span: draft.span } })
+  editor.apply({ action: 'update', id: first, fields: { ...draft, day: 4 } })
+  editor.apply({ action: 'split', id: first, fields: { parts: [part, part] } })
+  assert.equal(read(path), v2)
+  editor.save()
+  assert.equal(read(path + '.bak'), v2)
+  const reopened = openWorking(ref)
+  assert.equal(project(reopened.week('D-1')).length, 2)
+  assert.equal(project(reopened.week('D-1'))[0].day, 4)
+  for (const version of [1, 2, 4]) {
+    const bad = JSON.stringify({ ...JSON.parse(read(path)), version })
+    writeFileSync(path, bad)
+    assert.throws(() => openWorking(ref))
+    assert.equal(read(path), bad)
+  }
+})
+
+test('week and template commands use authenticated edit routes and refresh navigation', async t => {
+  const { ref } = setup(t)
+  for (const args of [[], ['--file', ref], ['--edit', ref]]) {
+    const { server, listen, secret } = createSession(launchOptions(args))
+    listen(0)
+    await once(server, 'listening')
+    try {
+      const base = 'http://127.0.0.1:' + server.address().port
+      const headers = { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' }
+      const post = (action, fields, auth = true, currentWeek = 'SYN-A') => fetch(base + '/api/edit', {
+        method: 'POST', headers: auth ? headers : {}, body: JSON.stringify({ currentWeek, action, fields })
+      })
+      for (const [action, fields] of [
+        ['createTemplate', { week: 'SYN-A', name: 'Schedule' }],
+        ['createWeek', { code: 'NEW', dateStart: '2032-03-15', mode: 'blank' }]]) {
+        if (args[0] !== '--edit') {
+          assert.equal((await post(action, fields)).status, 405)
+          continue
+        }
+        assert.equal((await post(action, fields, false)).status, 401)
+        const response = await post(action, fields)
+        assert.equal(response.status, 200)
+        const body = await response.json()
+        assert.equal(body.index.templates.length, 1)
+        assert.equal(body.week.code, action === 'createWeek' ? 'NEW' : 'SYN-A')
+      }
+      if (args[0] === '--edit') {
+        const get = async path => (await fetch(base + path, { headers })).json()
+        const index = await get('/api/weeks')
+        assert.equal(index.weeks.length, 3)
+        assert.deepEqual(Object.keys(index.templates[0]).sort(), ['id', 'name'])
+        assert.equal((await get('/api/weeks/NEW')).week.status, 'draft')
+        assert.equal((await post('createTemplate', { name: 'Empty', week: 'NEW' }, true, 'NEW')).status, 200)
+      }
+    } finally { await new Promise(resolve => server.close(resolve)) }
+  }
+})
