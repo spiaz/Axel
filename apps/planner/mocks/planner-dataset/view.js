@@ -1,0 +1,536 @@
+import { gestures } from './gestures.js'
+import { openForm, operationForm } from './editor.js'
+import { translate } from './i18n.js'
+import { choices, filterItems, lanesFor, preferences, resourceStyles } from './consultation.js'
+import { project, tracks } from './adapter.js'
+
+// The preview has a single active language, set on each full render.
+let language = 'fr'
+const t = key => translate(language, key)
+const count = n => n + ' ' + t(n === 1 ? 'activity' : 'activities')
+
+function element(tag, text = '', css = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  node.className = css
+  return node
+}
+
+function button(label, action, css) {
+  const node = element('button', label, css)
+  node.addEventListener('click', action)
+  return node
+}
+
+const names = list => new Map(list.map(entry => [entry.id, entry.name]))
+
+// Calendar date of a day index. Day 0 is the Monday given by dateStart.
+function dayLabel(week, day) {
+  const value = new Date(week.dateStart + 'T00:00:00Z')
+  value.setUTCDate(value.getUTCDate() + day)
+  return value.toLocaleDateString(language === 'fr' ? 'fr-CH' : 'en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'
+  })
+}
+
+const clock = minutes => [Math.floor(minutes / 60), minutes % 60]
+  .map(n => String(n).padStart(2, '0')).join(':')
+
+function range(span) {
+  return clock(span.start) + '–' + clock(span.end)
+}
+
+function timing(item) {
+  if (!item.span) return t('Time unknown')
+  const label = item.timeSource === 'block' ? t('Block window') : t('Activity')
+  return label + ' · ' + range(item.span)
+}
+
+// Explicit source states are shown as they are; none is turned into an assumption.
+function stateText(entry, names) {
+  switch (entry.state) {
+    case 'absent': return t('Not provided')
+    case 'unknown': return t('Unknown')
+    case 'none': return t('None assigned')
+    case 'invalid': return t('Invalid in source')
+    default: return entry.ids.map(id => names.get(id) ?? t('Unresolved')).join(', ')
+  }
+}
+
+function participantText(entry) {
+  switch (entry.state) {
+    case 'absent': return t('Not provided')
+    case 'unknown': return t('Unknown')
+    case 'none': return t('None recorded')
+    default: return entry.items.map(p => p.status === 'free' && p.skaterId === null
+      ? t('Free slot') : (p.skaterId ?? t('Unknown skater')) + ' · ' + t(p.status)).join(', ')
+  }
+}
+
+function assignment(label, entry, refs) {
+  const field = element('div')
+  field.append(element('small', label), element('b', stateText(entry, refs)))
+  return field
+}
+
+function technicalDetails(item) {
+  const info = element('details')
+  info.append(element('summary', t('Technical details')))
+  if (item.block.id) info.append(
+    element('p', t('Block') + ' ' + item.block.id + (item.block.alternate ? ' · ' + t('Alternative') : '')))
+  if (item.block.size > 1) info.append(element('p', item.block.size + ' ' + t('activities share this block.')))
+  if (item.granularity) info.append(element('p', t('Assignment') + ': ' + t(item.granularity)))
+  if (item.subtype) info.append(element('p', t('Subtype') + ': ' + t(item.subtype)))
+  info.append(element('p', t('Type') + ': ' + t(item.label)), element('p', t('Source status') + ': ' + (t(item.sourceStatus ?? 'Not provided'))))
+  if (item.participants.state !== 'listed')
+    info.append(element('p', t('Participants') + ': ' + participantText(item.participants)))
+  const notes = item.uncertainties.map(u => t(u.kind) + ': ' + t(u.code))
+  info.append(element('p', t('Uncertainties') + ': ' + (notes.join(' · ') || t('None recorded'))))
+  return info
+}
+
+function details(dialog, state, members) {
+  const { bundle, editor, options } = state
+  const first = members[0]
+  const coaches = names(bundle.coaches)
+  const groups = names(bundle.groups)
+  const mixed = members.some(item => item.timeSource !== first.timeSource)
+  const header = element('div', '', 'detail-header')
+  const title = element('div', '', 'row')
+  title.append(element('h2', names(state.resources ?? bundle.resources).get(first.resource) ?? t('Unknown resource')),
+    element('b', count(members.length), 'tag active'),
+    button(t('Close'), () => dialog.close(), 'primary push'))
+  header.append(title, element('p', dayLabel(bundle.week, first.day) + ' · ' +
+    (mixed ? range(first.span) : timing(first))))
+  if (first.block.alternate) header.append(element('b', t('Alternative'), 'tag orange'))
+  if (mixed || first.timeSource === 'block') {
+    header.append(element('small', mixed ? t('Block windows do not confirm individual durations.')
+      : t('Individual duration is not confirmed.')))
+  }
+  dialog.replaceChildren(header)
+  for (const item of members) {
+    const row = element('section', '', 'activity-detail')
+    const type = item.type === 'cp' ? 'CP' : item.type === 'autonomy' ? 'AUT' : t(item.label)
+    const fields = element('div', '', 'assignments')
+    fields.append(element('b', type, 'tag active'),
+      assignment(t('Coaches'), item.coaches, coaches), assignment(t('Groups'), item.groups, groups))
+    if (editor && members.length > 1) row.append(element('b', '#' + (members.indexOf(item) + 1) +
+      (editor.selected === item.id ? ' · ' + t('Selected') : '')))
+    row.append(fields)
+    if (mixed) row.append(element('small', item.timeSource === 'block' ? t('Block window') : t('Activity times')))
+    if (item.participants.state === 'listed')
+      row.append(element('p', t('Participants') + ': ' + participantText(item.participants)))
+    const warnings = item.uncertainties.filter(u => u.code !== 'alternate-column')
+    if (warnings.length)
+      row.append(element('p', warnings.map(u => t(u.code).replaceAll('-', ' ')).join(' · '), 'detail-warning'))
+    if (item.comment) row.append(element('p', item.comment, 'planning-comment'))
+    const info = technicalDetails(item)
+    if (item.sourceWindow) {
+      const source = item.sourceWindow
+      const week = state.index.weeks.find(w => w.code === source.week)
+      info.append(element('p', [t('Original window'), source.week, dayLabel(week, source.day),
+        timing(source)].join(' · ')))
+    }
+    row.append(info)
+    if (item.change || item.cancelled)
+      row.append(element('b', t(item.cancelled ? 'Cancelled' : item.change), 'tag orange'))
+    if (editor && options.view !== 'groups') {
+      const actions = element('div', '', 'row edit-actions')
+      if (!item.cancelled) {
+        if (options.period === 'day' && members.length > 1) {
+          actions.append(button(t('Select for dragging'), () => {
+            editor.selected = item.id
+            dialog.close()
+            state.redraw()
+          }))
+        }
+        actions.append(button(t('Edit'), () => openForm(dialog, state, 'update', item)),
+          button(t('Duplicate'), () => openForm(dialog, state, 'duplicate', item)))
+        if (options.period === 'day') {
+          actions.append(button(t('Split'), () => operationForm(dialog, state, item, 'split')))
+          if (bundle.activities.some(a => !a.cancelled && a.id !== item.id && a.type === item.type &&
+            a.day === item.day && a.resource === item.resource))
+            actions.append(button(t('Merge'), () => operationForm(dialog, state, item, 'merge')))
+        }
+      }
+      actions.append(button(t(item.cancelled ? 'Restore' : 'Cancel activity'), async () => {
+        if (!item.cancelled && !window.confirm(t('Cancel this activity?'))) return
+        if (await editor.submit({ action: item.cancelled ? 'restore' : 'cancel', id: item.id })) dialog.close()
+        else row.append(element('p', t(editor.message), 'detail-warning'))
+      }))
+      row.append(actions)
+    }
+    dialog.append(row)
+  }
+  dialog.showModal()
+  dialog.scrollTop = 0
+}
+
+// Group only the visible timed projections. Each alternative block stays separate.
+export function visualTiles(items) {
+  const tiles = new Map()
+  for (const item of items) {
+    const { week, day, resource, span, block } = item
+    if (!span) continue
+    const key = JSON.stringify([week, day, resource, span.start, span.end, block.alternate ? block.id : null])
+    if (!tiles.has(key)) tiles.set(key, { week, day, resource, span, members: [] })
+    tiles.get(key).members.push(item)
+  }
+  return [...tiles.values()]
+}
+
+function aggregateContent(tile, members, groups, coaches, short) {
+  const { span, block } = members[0]
+  const unique = values => [...new Set(values)].join(', ')
+  const assigned = (key, refs) => {
+    const ids = new Set(members.flatMap(a => a[key].ids))
+    return [...ids].map(id => refs.get(id) ?? t('Unresolved')).join(', ')
+  }
+  const groupNames = assigned('groups', groups)
+  const coachNames = assigned('coaches', coaches)
+  const types = unique(members.filter(a => a.type !== 'group_or_off_ice' || !a.groups.ids.length)
+    .map(a => a.type === 'cp' ? 'CP' : a.type === 'autonomy' ? 'AUT' : t(a.label)))
+  const inherited = members.filter(a => a.timeSource === 'block').length
+  const marker = inherited === members.length ? 'B' : inherited ? 'B/A' : ''
+  const warnings = unique(members.flatMap(a => a.uncertainties.map(u => t(u.code))))
+  const badge = (warnings ? '? ' : '') + '×' + members.length
+  const summary = [types, groupNames].filter(Boolean).join(' · ')
+  tile.title = [members.length + ' ' + t('activities'), block.alternate && t('Alternative'), range(span),
+    inherited && t('Block window') + ' · ' + t('Individual duration is not confirmed.'),
+    inherited < members.length && t('Activity times'), types, groupNames && t('Groups') + ': ' + groupNames,
+    coachNames && t('Coaches') + ': ' + coachNames, warnings].filter(Boolean).join(' · ')
+  if (short) {
+    tile.className += ' short'
+    tile.append(element('b', badge), element('span', marker || 'A'), element('span', types))
+  } else {
+    tile.className += ' aggregate'
+    tile.append(element('span', (marker ? marker + ' · ' : '') + range(span)),
+      element('b', badge), element('b', summary), element('span', t('Coaches') + ': ' + (coachNames || '—')))
+  }
+}
+
+function singleContent(tile, item, groups, coaches, short) {
+  const groupNames = stateText(item.groups, groups)
+  const coachNames = stateText(item.coaches, coaches)
+  const heading = (item.block.alternate ? t('Alternative') + ' · ' : '') +
+    (item.block.size > 1 ? t('Shared') + ' ' + item.block.id + ' · ' : '') + t(item.label)
+  const inherited = item.timeSource === 'block'
+  const timeHint = timing(item) + (inherited ? ' · ' + t('Individual duration is not confirmed.') : '')
+  tile.title = [heading, timeHint, groupNames, coachNames, ...item.uncertainties.map(u => t(u.code))].join(' · ')
+  if (short) {
+    tile.className += ' short'
+    tile.textContent = inherited ? 'B' : (item.span.end - item.span.start) + '′'
+  } else {
+    tile.append(element('span', (inherited ? 'B · ' : '') + range(item.span)),
+      element('b', (item.uncertainties.length ? '? ' : '') + heading),
+      element('span', groupNames + ' · ' + coachNames))
+  }
+}
+
+const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups', types: 'Types' }
+
+function controls(options, lists, render) {
+  const panel = element('section', '', 'panel controls')
+  const bar = element('div', '', 'row')
+  function switcher(values, selected, select) {
+    const group = element('div', '', 'switcher')
+    for (const [key, label] of Object.entries(values)) {
+      const tab = button(t(label), () => { select(key); render() })
+      tab.setAttribute('aria-pressed', String(key === selected))
+      group.append(tab)
+    }
+    bar.append(group)
+    return group
+  }
+  switcher({ resources: 'Resources', coaches: 'Coaches', groups: 'Groups' },
+    options.view, key => { options.view = key })
+  switcher({ day: 'Day', week: 'Week' }, options.period, key => { options.period = key })
+  switcher({ compact: 'Compact', detailed: 'Detailed' }, options.density[options.period],
+    key => { options.density[options.period] = key })
+  if (options.period === 'day') {
+    const zoom = switcher({ 2: '50%', 3: '75%', 4: '100%', 6: '150%' }, String(options.zoom),
+      key => { options.zoom = Number(key) })
+    zoom.setAttribute('aria-label', 'Zoom')
+    zoom.setAttribute('title', 'Zoom')
+  }
+  function checkbox(label, checked, change) {
+    const field = element('label')
+    const input = element('input')
+    input.type = 'checkbox'
+    input.checked = checked
+    input.addEventListener('change', () => {
+      change(input.checked)
+      render()
+    })
+    field.append(input, element('span', label))
+    return field
+  }
+  if (options.view === 'resources')
+    bar.append(checkbox(t('Hide empty resources'), options.hideEmpty, value => { options.hideEmpty = value }))
+  panel.append(bar)
+  const strip = element('div', '', 'row filter-bar')
+  const fields = element('div', '', 'filter-fields')
+  const toggle = button(t('Filters') + (options.filtersOpen ? ' ▴' : ' ▾'), () => {
+    options.filtersOpen = !options.filtersOpen
+    render()
+  }, 'active')
+  toggle.setAttribute('aria-expanded', String(options.filtersOpen))
+  strip.append(toggle)
+  for (const [key, title] of Object.entries(categories)) {
+    const selected = options.filters[key]
+    const field = element('fieldset')
+    field.append(element('legend', t(title)))
+    // Keep selected values from other weeks removable even when absent here.
+    for (const id of new Set([...lists[key].keys(), ...selected])) {
+      const value = lists[key].get(id) ?? options.selectedNames.get(key + ':' + id)
+      const label = id === null ? t('No assignment') : key === 'types' ? t(value) : value ?? t('Unresolved')
+      if (selected.has(id)) strip.append(button(t(title) + ' · ' + label + ' ×', () => {
+        selected.delete(id)
+        render()
+      }, 'active'))
+      if (options.filtersOpen) field.append(checkbox(label, selected.has(id), checked => {
+        if (checked) {
+          selected.add(id)
+          options.selectedNames.set(key + ':' + id, value)
+        } else selected.delete(id)
+      }))
+    }
+    fields.append(field)
+  }
+  strip.append(button(t('Reset'), () => {
+    for (const selected of Object.values(options.filters)) selected.clear()
+    options.selectedNames.clear()
+    options.hideEmpty = false
+    render()
+  }, 'push'))
+  panel.append(strip)
+  if (options.filtersOpen) panel.append(fields)
+  return panel
+}
+
+function laneTitle(ctx, id) {
+  if (id === null) return t('No assignment')
+  return ctx.lists[ctx.options.view].get(id) ?? t('Unresolved')
+}
+
+function laneLabel(ctx, id) {
+  const side = element('div', '', 'side')
+  const color = ctx.options.view === 'resources' ? ctx.colors.get(id) : 'active'
+  side.append(element('b', laneTitle(ctx, id), 'tag ' + color))
+  return side
+}
+
+function activityButton(ctx, members, weekly = false) {
+  const first = members[0]
+  const { options, colors, lists, open } = ctx
+  const resource = lists.resources.get(first.resource)
+  const css = (weekly ? 'entry ' : 'tile ') + colors.get(first.resource) +
+    (first.block.alternate ? ' alternate' : '')
+  const tile = button('', () => open(members), css)
+  const short = !weekly && (first.span.end - first.span.start) * options.zoom < 100
+  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, short)
+  else singleContent(tile, first, lists.groups, lists.coaches, short)
+  if (options.view !== 'resources') {
+    tile.title = resource + ' · ' + tile.title
+    if (!short) tile.append(element('span', resource, 'venue'))
+  }
+  if (members.some(a => a.uncertainties.length || a.participants.items.some(p => p.status === 'ambiguous'))) {
+    tile.className += ' uncertain'
+    if (short) tile.append(element('b', '?', 'flag'))
+    tile.title = '? · ' + tile.title
+  }
+  for (const change of new Set(members.map(a => a.change).filter(Boolean))) {
+    tile.className += ' changed'
+    tile.title = t(change) + ' · ' + tile.title
+    tile.append(element('b', change === 'Created' ? '+' : '✎', 'edit-mark'))
+  }
+  tile.setAttribute('aria-label', tile.title)
+  return tile
+}
+
+function untimed(ctx, item) {
+  const label = [item.change && t(item.change), t('Time unknown'), item.block.alternate && t('Alternative'), t(item.label),
+    item.uncertainties.length && '?'].filter(Boolean).join(' · ')
+  const entry = button(label, () => ctx.open([item]), 'untimed')
+  const assignments = [stateText(item.groups, ctx.lists.groups), stateText(item.coaches, ctx.lists.coaches)].join(' · ')
+  entry.append(element('span', assignments))
+  entry.title = [label, ctx.lists.resources.get(item.resource), assignments].join(' · ')
+  if (ctx.options.view !== 'resources') entry.append(element('span', ctx.lists.resources.get(item.resource)))
+  return entry
+}
+
+function timeline(ctx) {
+  const { items, options, lanes } = ctx
+  const panel = element('section', '', 'panel scroll')
+  const spans = items.filter(a => a.span).map(a => a.span)
+  const start = spans.length ? Math.floor(Math.min(...spans.map(s => s.start)) / 30) * 30 : 0
+  const end = spans.length ? Math.ceil(Math.max(...spans.map(s => s.end)) / 30) * 30 : 0
+  const offset = minutes => (minutes - start) * options.zoom
+  const marks = []
+  const board = element('div', '', 'timeline ' + options.density.day)
+  board.style.minWidth = 'calc(var(--sidebar) + ' + (offset(end) + 60) + 'px)'
+  const axis = element('div', '', 'axis')
+  for (let minute = start; spans.length && minute <= end; minute += 30) {
+    const tick = element('small', clock(minute))
+    tick.style.left = offset(minute) + 'px'
+    marks.push(tick.style.left)
+    axis.append(tick)
+  }
+  const header = element('div', '', 'time-header')
+  header.append(element('div', t('Local time'), 'side'), axis)
+  board.append(header)
+  const targets = new Map()
+  const destinations = new Map()
+  const editable = ctx.editor && options.view !== 'groups'
+  for (const [id, entries] of lanes) {
+    const lane = element('div', '', 'lane')
+    const rows = element('div', '', 'rows')
+    destinations.set(rows, { id, rows, start, title: laneTitle(ctx, id) })
+    lane.append(laneLabel(ctx, id), rows)
+    if (!entries.length) rows.append(element('small', t('No visible activity'), 'empty'))
+    for (const row of tracks(visualTiles(entries))) {
+      const track = element('div', '', 'track')
+      for (const left of marks) {
+        const line = element('span', '', 'grid-line')
+        line.style.left = left
+        track.append(line)
+      }
+      for (const { span, members } of row) {
+        const tile = activityButton(ctx, members)
+        tile.style.left = offset(span.start) + 'px'
+        tile.style.width = (offset(span.end) - offset(span.start)) + 'px'
+        if (editable) {
+          const item = members.length === 1 ? members[0] : members.find(a => a.id === ctx.editor.selected)
+          if (item) {
+            targets.set(tile, { item, id, rows })
+            tile.className += ' movable'
+            if (members.length > 1) {
+              tile.className += ' selected-member'
+              tile.title = t('Selected') + ' #' + (members.indexOf(item) + 1) + ' · ' + tile.title
+              tile.append(element('b', '#' + (members.indexOf(item) + 1), 'member-number'))
+            }
+            for (const edge of ['start', 'end']) {
+              const handle = element('i', '', 'resize ' + edge)
+              handle.setAttribute('data-edge', edge)
+              tile.append(handle)
+            }
+          } else tile.title += ' · ' + t('Select an activity in details before dragging.')
+        }
+        track.append(tile)
+      }
+      rows.append(track)
+    }
+    for (const item of entries.filter(a => !a.span)) rows.append(untimed(ctx, item))
+    board.append(lane)
+  }
+  if (editable) gestures(board, targets, destinations, options, ctx.editor)
+  panel.append(board)
+  return panel
+}
+
+function weeklyBoard(ctx, goDay) {
+  const panel = element('section', '', 'panel scroll')
+  const grid = element('div', '', 'weekly ' + ctx.options.density.week)
+  const heading = element('div', '', 'week-row')
+  heading.append(element('b', t(categories[ctx.options.view]), 'side'))
+  for (let day = 0; day < 7; day++)
+    heading.append(button(dayLabel(ctx.week, day), () => goDay(day), 'active'))
+  grid.append(heading)
+  for (const [id, entries] of ctx.lanes) {
+    const row = element('div', '', 'week-row')
+    row.append(laneLabel(ctx, id))
+    for (let day = 0; day < 7; day++) {
+      const cell = element('div', '', 'week-cell')
+      const daily = entries.filter(a => a.day === day)
+      for (const tile of visualTiles(daily).sort((a, b) => a.span.start - b.span.start))
+        cell.append(activityButton(ctx, tile.members, true))
+      for (const item of daily.filter(a => !a.span)) cell.append(untimed(ctx, item))
+      row.append(cell)
+    }
+    grid.append(row)
+  }
+  panel.append(grid)
+  return panel
+}
+
+export function show(state, main, dialog, navigate, render = () => {}) {
+  const { index, bundle, day, options = preferences(), resources = bundle.resources } = state
+  language = state.language ?? 'fr'
+  const week = bundle.week
+  const all = project(bundle)
+  const visible = filterItems(all, options.filters)
+  const weekly = options.period === 'week'
+  const items = weekly ? visible : visible.filter(a => a.day === day)
+  const ctx = {
+    items, options, week, editor: state.editor, lists: choices(all, bundle, resources), colors: resourceStyles(resources),
+    lanes: lanesFor(items, options, resources), open: members => details(dialog, { ...state, redraw: render }, members)
+  }
+  const s = week.summary
+  const bar = element('div', '', 'row')
+  const period = weekly ? dayLabel(week, 0) + ' – ' + dayLabel(week, 6) : dayLabel(week, day)
+  bar.append(element('h1', period + ' · ' + t('Seasonal week') + ' ' + week.code),
+    element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone),
+    element('div', '', 'push'))
+  for (const entry of index.weeks)
+    bar.append(button(t('Week') + ' ' + entry.code, () => navigate(entry.code, day),
+      entry.code === week.code ? 'primary' : ''))
+  const counts = element('section', '', 'panel fidelity')
+  counts.append(element('b', t('Source fidelity')),
+    element('p', s.blocks + ' ' + t('source blocks') + ' · ' + s.alternativeBlocks + ' ' + t('flagged alternative')),
+    element('p', s.activities + ' ' + t('source activities') + ' · ' + s.alternativeActivities + ' ' + t('in alternative blocks')),
+    element('p', s.retainedForOccupancy + ' ' + t('retained for possible occupancy indicators (non-alternative, timed)')),
+    element('b', t('Shown') + ' · ' + count(items.length), 'tag active'))
+  main.replaceChildren(bar, counts)
+  if (state.editor) {
+    const { editor } = state
+    const tools = element('section', '', 'panel row editing')
+    tools.append(element('b', t('Working schedule') + ' · ' + count(all.length)),
+      element('small', '+ ' + t('Created') + ' · ✎ ' + t('Modified')))
+    if (options.view === 'groups') tools.append(element('small', t('Group view is read-only.')))
+    else {
+      const create = button(t('New activity'), () => openForm(dialog, state, 'create'))
+      const save = button(t('Save'), () => editor.submit({ action: 'save' }), 'primary')
+      create.disabled = editor.busy
+      save.disabled = editor.busy || !editor.dirty
+      tools.append(create, save)
+    }
+    const status = element('strong', [editor.dirty && t('Unsaved changes'), t(editor.message)].filter(Boolean).join(' · '))
+    status.setAttribute('role', 'status')
+    tools.append(status)
+    const cancelled = bundle.activities.filter(a => a.cancelled)
+    const list = element('details')
+    list.append(element('summary', t('Cancelled activities') + ' (' + cancelled.length + ')'))
+    for (const item of cancelled) list.append(button([dayLabel(week, item.day), timing(item),
+      ctx.lists.resources.get(item.resource), t(item.label)].join(' · '), () => ctx.open([item])))
+    tools.append(list)
+    main.append(tools)
+  }
+  if (week.reviewPending) main.append(element('p', t('The second source sheet has not been reconciled.'), 'notice'))
+  main.append(controls(options, ctx.lists, render))
+  const goDay = i => {
+    options.period = 'day'
+    navigate(week.code, i)
+  }
+  if (!weekly) {
+    const strip = element('nav', '', 'week')
+    for (let i = 0; i < 7; i++) {
+      const tab = button(dayLabel(week, i), () => goDay(i), i === day ? 'primary' : '')
+      tab.setAttribute('aria-pressed', String(i === day))
+      const daily = visible.filter(a => a.day === i)
+      const alternatives = daily.filter(a => a.block.alternate).length
+      tab.append(element('small', count(daily.length)))
+      if (alternatives) tab.append(element('small', t('incl.') + ' ' + alternatives + ' ' + t(alternatives === 1 ? 'alternative' : 'alternatives')))
+      strip.append(tab)
+    }
+    main.append(strip)
+  }
+  main.append(element('p', t('Observed schedules do not confirm allocations or availability.'), 'disclaimer'))
+  if (!items.length) main.append(element('p', t(!weekly && !all.some(a => a.day === day)
+    ? 'No activities on this day.' : 'No matching activities.'), 'panel pad'))
+  if (weekly) main.append(weeklyBoard(ctx, goDay))
+  else if (ctx.lanes.length) main.append(timeline(ctx))
+  main.append(element('footer', [bundle.timezone, t('Select an activity for details.'),
+    t('B = block window, A = activity times, B/A = mixed.'),
+    t('× = count, ′ = duration, CP = private lesson, AUT = autonomy.'),
+    t('Dashed outline = alternative. ? = uncertainty.')].join(' · ')))
+}

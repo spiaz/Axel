@@ -11,6 +11,8 @@ Axel is the monorepo for the Glisse v2 proof of concept.
 | `tests/integration/` | Tests that exercise the local stack |
 | `compose.yaml` | Entry point for local development and testing |
 
+The [standalone Planner demonstrator](apps/planner/mocks/planner-dataset/README.md#local-synthetic-quick-start) has its own synthetic quick start.
+
 ## Local development
 
 From the repository root, with Docker running, Docker Compose V2 and Make installed:

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axel · Aperçu du planning</title>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+<header><strong><svg width="53" height="46" viewBox="0 0 64 56" aria-label="Saut Axel"><g fill="#075f8b"><circle cx="36" cy="8" r="4.4"/><path d="M31 12Q25 14 23 25L13 33 4 34 5 37 16 36 28 29 37 34 35 44 39 45 43 32 32 24 35 17 45 18 55 10 53 8 44 14Z"/><path d="M30 12 19 15 8 10 7 12 19 19 31 17Z"/></g><path d="M33 46q6 2 10-1M3 39l12-1" fill="none" stroke="#075f8b" stroke-width="1.7"/><path d="M5 46C14 57 58 45 60 27Q61 21 51 21C67 15 68 37 39 48Q11 58 5 46" fill="#0b9fcc"/></svg> Axel</strong> <b class="tag active">Planner</b><small class="push" id="source">{{source}} · Read only</small>
+<div class="languages"><button id="fr" aria-pressed="true" lang="fr">FR</button><button id="en" lang="en" aria-pressed="false">EN</button></div></header>
+{{banner}}
+<main>
+  <form class="panel pad" autocomplete="off">
+    <h1>Aperçu du planning</h1>
+    <label><span id="prompt">Code temporaire affiché dans le terminal du serveur</span>
+      <input type="password" autocomplete="off" required maxlength="64">
+    </label>
+    <button class="primary">Ouvrir le planning</button>
+    <p role="alert"></p>
+  </form>
+</main>
+<dialog aria-label="Détails des activités"></dialog>
+<p id="status" role="status"></p>
+</html>

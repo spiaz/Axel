@@ -1,0 +1,8 @@
+{
+  "name": "axel-planner-synthetic-preview",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25"
+  }
+}
