@@ -501,6 +501,38 @@ test('pointer capture accounts for horizontal scrolling, Escape, cancellation an
   assert.equal(changes[0].fields.span.start, 555)
 })
 
+test('mouse resize still submits an edge change in the same lane', t => {
+  domFixture(t)
+  const panel = new Element()
+  const tile = new Element()
+  const rows = new Element()
+  rows.getBoundingClientRect = () => ({ left: 180, top: 10, height: 60 })
+  tile.closest = () => tile
+  tile.dataset = { edge: 'end' }
+  tile.setPointerCapture = () => {}
+  tile.hasPointerCapture = () => false
+  rows.closest = () => rows
+  globalThis.window = new Element()
+  globalThis.innerWidth = 1200
+  t.after(() => { delete globalThis.window; delete globalThis.innerWidth })
+  document.elementFromPoint = () => rows
+  document.body = new Element()
+  Element.prototype.remove = () => {}
+  t.after(() => { delete Element.prototype.remove })
+  const changes = []
+  gestures(panel, new Map([[tile, { item: a[0], id: 'RES-N', rows }]]),
+    new Map([[rows, { id: 'RES-N', rows, start: 540, title: 'Room' }]]),
+    preferences(), { submit: change => changes.push(change) })
+  const down = { target: tile, clientX: 200, clientY: 20, pointerId: 4, pointerType: 'mouse', isPrimary: true, button: 0 }
+  panel.pointerdown(down)
+  panel.pointermove({ ...down, clientX: 260 })
+  panel.pointerup({ ...down, clientX: 260 })
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].id, a[0].id)
+  assert.equal(changes[0].fields.span.start, a[0].span.start)
+  assert.notEqual(changes[0].fields.span.end, a[0].span.end)
+})
+
 test('touch and pen never start a drag or resize, and taps still open the activity', t => {
   domFixture(t)
   const panel = new Element()
