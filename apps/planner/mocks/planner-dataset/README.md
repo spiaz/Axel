@@ -441,12 +441,15 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
   keeps its groups together with its coaches.
 - Group lessons carry no label. Missing assignments are stated; not-applicable
   dimensions are omitted.
-- Limits: pagination and repeated header rows come from the browser's print engine,
-  so output varies slightly between browsers. Print CSS sets a zero page margin and
-  page numbering is not provided: CSS page-number margin boxes need page margins, and
-  the 10 mm margin is kept as sheet padding so that it holds whatever the print dialog
-  selects. The unofficial-demonstrator mention is a fixed footer that repeats on each
-  page. The sheet is a list per day and lane, not a pixel timeline.
+- Page margins are 10 mm on the top, left and right, and 14 mm at the bottom, which
+  holds the native footer: the unofficial-demonstrator mention on the left and the page
+  number on the right. In Chrome, choose "Marges par défaut" (default margins) in the
+  print dialog, or the @page margins are replaced by the dialog's setting. The mention
+  is also printed in the body, on the first page, for browsers without margin boxes.
+- Entry text (times, labels, assignments) is 6.75 pt, with bold times. Titles, headers
+  and legends keep 9 pt or more. Pagination and repeated header rows come from the
+  browser's print engine, so output varies slightly between browsers. The sheet is a
+  list per day and lane, not a pixel timeline.
 
 ## Working file compatibility
 

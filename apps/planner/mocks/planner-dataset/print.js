@@ -121,8 +121,8 @@ export function renderSheet(document, model, t) {
   head.append(element(document, 'p', [model.status, model.unsaved && t('Unsaved changes'),
     t('Shown') + ' ' + model.shown + ' / ' + model.total].filter(Boolean).join(' · '), 'ps-strong'))
   head.append(element(document, 'p', [model.view, ...model.filters].join(' · ')))
+  head.append(element(document, 'p', t('Unofficial demonstrator. This sheet is not an official planning.'), 'ps-note'))
   head.append(element(document, 'p', t('Printed') + ' ' + model.printedAt, 'ps-note'))
-  sheet.append(element(document, 'div', t('Unofficial demonstrator. This sheet is not an official planning.'), 'ps-pagefoot'))
   sheet.append(head)
 
   for (const lane of model.lanes) {
