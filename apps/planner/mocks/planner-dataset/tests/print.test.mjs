@@ -88,7 +88,7 @@ test('draft and unsaved state are stated explicitly', () => {
   assert.equal(draft.status, 'Brouillon')
   assert.equal(draft.unsaved, true)
   const imported = sheetModel(input(all), fr, dayLabel)
-  assert.equal(imported.status, fr('Imported source, not a draft'))
+  assert.equal(imported.status, fr('Imported source'))
   assert.equal(imported.unsaved, false)
 })
 
@@ -193,7 +193,7 @@ test('English output keeps the same structure with English labels', () => {
 test('every new interface string has a French translation', () => {
   for (const key of ['Print or save as PDF', 'Season', 'Printed', 'Alternative, not confirmed',
     'Only the current view and filters are printed.', 'Cancelled activities are not shown.',
-    'Individual participants are not shown.', 'Imported source, not a draft', 'From', 'to',
+    'Individual participants are not shown.', 'Imported source', 'From', 'to', 'Lines read: groups — coaches.',
     'Assignment not recorded', 'Without resource', 'Without coach', 'Without group',
     'Unlabelled entries are group lessons.', 'Unofficial demonstrator. This sheet is not an official planning.'])
     assert.notEqual(fr(key), key, `missing French translation for ${key}`)
@@ -269,4 +269,48 @@ test('alignment holds for weeks crossing a month, a year and a leap February', (
   assertAligned('2031-12-29', fr)
   assertAligned('2031-02-24', fr)
   assertAligned('2032-02-23', fr)
+})
+
+test('a line reads groups — coaches without repeated prefixes, and a missing side is stated', () => {
+  const resource = bundle.resources[0].id
+  const both = at(540, 600, { resource })
+  const coachOnly = at(660, 720, { resource, groups: { state: 'none', ids: [] } })
+  const missing = at(780, 840, { resource, groups: { state: 'absent', ids: [] } })
+  const model = sheetModel(input([both, coachOnly, missing]), fr, dayLabel)
+  const [first, second, third] = boxes(model)
+  assert.ok(first.lines[0].includes(' — '))
+  assert.ok(!first.lines[0].includes('Groupes:') && !first.lines[0].includes('Groups:'))
+  assert.ok(!second.lines[0].includes(' — '))
+  assert.ok(third.lines[0].startsWith('Affectation non renseignée — '))
+})
+
+test('successive slots in one cell alternate a band class', () => {
+  const resource = bundle.resources[0].id
+  const items = [at(420, 480, { resource }), at(480, 540, { resource }), at(540, 600, { resource })]
+  const model = sheetModel(input(items), fr, dayLabel)
+  const tables = tablesOf(rendered(model, fr))
+  const body = tables[0].children.find(node => node.tag === 'tbody').children[0].children
+  const classes = body[2].children.filter(node => node.className?.startsWith('ps-entry')).map(node => node.className)
+  assert.deepEqual(classes, ['ps-entry ps-band-a', 'ps-entry ps-band-b', 'ps-entry ps-band-a'])
+})
+
+test('the unofficial mention is a fixed element that repeats on every page, and the legend explains the line order', () => {
+  const model = sheetModel(input(all), fr, dayLabel)
+  const sheet = rendered(model, fr)
+  const pagefoot = sheet.all().find(node => node.className === 'ps-pagefoot')
+  assert.equal(pagefoot.textContent, fr('Unofficial demonstrator. This sheet is not an official planning.'))
+  assert.ok(sheet.all().some(node => node.textContent?.includes('Lignes : groupes — formateurs.')))
+})
+
+test('print CSS: zero page margin with a 10 mm sheet padding, no sub-9pt text, fixed footer', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  const block = css.slice(css.indexOf('@media print{', css.indexOf('Printable weekly sheet')))
+  assert.match(block, /@page\{size:A4 landscape;margin:0\}/)
+  assert.match(block, /\.ps-sheet\{[^}]*padding:10mm/)
+  assert.match(block, /\.ps-pagefoot\{position:fixed;/)
+  assert.ok(!/@bottom-(left|right)/.test(block), 'margin boxes need page margins, so they are not used')
+  const sizes = [...block.matchAll(/font(?:-size)?:(\d+(?:\.\d+)?)pt/g)].map(match => Number(match[1]))
+  assert.ok(sizes.length > 0)
+  assert.ok(sizes.every(size => size >= 9), `font sizes below 9 pt: ${sizes.filter(size => size < 9)}`)
 })

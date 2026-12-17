@@ -81,7 +81,7 @@ const fr = {
   'Group lesson': 'Cours collectif', 'Private lesson': 'Cours privé',
   'Print or save as PDF': 'Imprimer ou enregistrer en PDF', Season: 'Saison', Printed: 'Imprimé le',
   'Alternative, not confirmed': 'Alternative non confirmée',
-  'Imported source, not a draft': 'Source importée, pas un brouillon',
+  'Imported source': 'Source importée', 'Lines read: groups — coaches.': 'Lignes : groupes — formateurs.',
   From: 'Du', to: 'au', 'Assignment not recorded': 'Affectation non renseignée',
   'Without resource': 'Sans ressource', 'Without coach': 'Sans formateur', 'Without group': 'Sans groupe',
   'Unlabelled entries are group lessons.': 'Sans mention : cours collectif.',

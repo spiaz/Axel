@@ -442,9 +442,11 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
 - Group lessons carry no label. Missing assignments are stated; not-applicable
   dimensions are omitted.
 - Limits: pagination and repeated header rows come from the browser's print engine,
-  so output varies slightly between browsers. The bottom margin text uses CSS margin
-  boxes, which older browsers ignore. The sheet is a list per day and lane, not a
-  pixel timeline.
+  so output varies slightly between browsers. Print CSS sets a zero page margin and
+  page numbering is not provided: CSS page-number margin boxes need page margins, and
+  the 10 mm margin is kept as sheet padding so that it holds whatever the print dialog
+  selects. The unofficial-demonstrator mention is a fixed footer that repeats on each
+  page. The sheet is a list per day and lane, not a pixel timeline.
 
 ## Working file compatibility
 

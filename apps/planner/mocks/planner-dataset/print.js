@@ -63,7 +63,8 @@ export function sheetModel(input, t, dayLabel) {
       const key = [when, label, resource, alternative, uncertain].join('|')
       const groups = assigned(item.groups, lists.groups, view === 'groups' ? laneId : undefined, t)
       const coaches = assigned(item.coaches, lists.coaches, view === 'coaches' ? laneId : undefined, t)
-      const line = [groups && t('Groups') + ': ' + groups, coaches && t('Coaches') + ': ' + coaches].filter(Boolean).join(' · ')
+      // Groups and coaches read as "groups — coaches"; the legend in the footer explains the order.
+      const line = groups && coaches ? groups + ' — ' + coaches : groups || coaches
       if (!merged.has(key)) merged.set(key, { time: when, label, resource, alternative, uncertain, count: 0, lines: [] })
       const box = merged.get(key)
       box.count += 1
@@ -85,7 +86,7 @@ export function sheetModel(input, t, dayLabel) {
     timezone: input.timezone,
     period: dateRange(week.dateStart, plusDays(week.dateStart, 6), locale, t),
     // Only working drafts carry a status; an imported source week is not a draft.
-    status: week.status === 'draft' ? t('Draft') : t('Imported source, not a draft'),
+    status: week.status === 'draft' ? t('Draft') : t('Imported source'),
     unsaved: Boolean(dirty),
     view: t(categories[view]),
     filters,
@@ -120,8 +121,8 @@ export function renderSheet(document, model, t) {
   head.append(element(document, 'p', [model.status, model.unsaved && t('Unsaved changes'),
     t('Shown') + ' ' + model.shown + ' / ' + model.total].filter(Boolean).join(' · '), 'ps-strong'))
   head.append(element(document, 'p', [model.view, ...model.filters].join(' · ')))
-  head.append(element(document, 'p', t('Unofficial demonstrator. This sheet is not an official planning.') +
-    ' · ' + t('Printed') + ' ' + model.printedAt, 'ps-note'))
+  head.append(element(document, 'p', t('Printed') + ' ' + model.printedAt, 'ps-note'))
+  sheet.append(element(document, 'div', t('Unofficial demonstrator. This sheet is not an official planning.'), 'ps-pagefoot'))
   sheet.append(head)
 
   for (const lane of model.lanes) {
@@ -144,8 +145,10 @@ export function renderSheet(document, model, t) {
     const row = element(document, 'tr')
     for (const cell of lane.cells) {
       const td = element(document, 'td')
-      for (const box of cell) {
-        const entry = element(document, 'div', '', box.alternative ? 'ps-entry ps-alt' : 'ps-entry')
+      for (const [index, box] of cell.entries()) {
+        // Successive slots alternate a light band, readable in greyscale print too.
+        const css = ['ps-entry', index % 2 ? 'ps-band-b' : 'ps-band-a', box.alternative && 'ps-alt'].filter(Boolean).join(' ')
+        const entry = element(document, 'div', '', css)
         const heading = [box.time, box.label, box.uncertain && '?', box.count > 1 && '×' + box.count].filter(Boolean).join(' · ')
         entry.append(element(document, 'b', heading))
         if (box.alternative) entry.append(element(document, 'span', t('Alternative, not confirmed')))
@@ -161,6 +164,7 @@ export function renderSheet(document, model, t) {
   }
 
   sheet.append(element(document, 'p', [
+    t('Lines read: groups — coaches.'),
     t('Unlabelled entries are group lessons.'),
     t('Only the current view and filters are printed.'),
     t('Cancelled activities are not shown.'),
