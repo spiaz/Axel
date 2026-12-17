@@ -421,6 +421,23 @@ Use the individual daily detail actions for business operations.
   the UUID. The second gets a new UUID and a splitFrom link. Both keep
   the original source reference, when present. No continuity is required.
 
+## Printable weekly sheet
+
+The **Print or save as PDF** button in the week header opens the browser print dialog
+with a weekly sheet. It follows the view (resources, coaches or groups) and the filters
+on screen, and always covers the whole week. Choose A4 landscape and "Save as PDF".
+
+- Shows the recorded seasonal week code, the season, the Monday start and the end
+  (start plus six days), and the timezone. The ISO week is not used as a label.
+- States the real status: "Draft" for working drafts, "Imported source, not a draft"
+  otherwise. Unsaved changes are flagged.
+- Cancelled activities are not printed. Alternatives are marked "not confirmed".
+  CP activities are labelled CP. Times use the 24-hour format.
+- Individual participants are never printed, and the sheet requests no new data.
+- Limits: pagination and repeated header rows come from the browser's print engine,
+  so output varies slightly between browsers. The sheet is a list per day and lane,
+  not a pixel timeline.
+
 ## Working file compatibility
 
 The server reads versions 1, 2 and 3. Version 1 stores the initial snapshot

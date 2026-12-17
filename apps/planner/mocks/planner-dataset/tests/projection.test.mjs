@@ -633,3 +633,23 @@ test('split form keeps participant choices blank until assigned and submits sepa
   assert.deepEqual(parts.map(p => p.participants), [[1], [0]])
   assert.deepEqual(parts.map(p => p.coaches), [['COA-1'], []])
 })
+
+test('the print button renders the current week into the print host and opens the print dialog', t => {
+  const { main, dialog } = domFixture(t)
+  const host = new Element()
+  const doc = document
+  doc.getElementById = id => (id === 'print-sheet' ? host : null)
+  let printed = 0
+  globalThis.print = () => { printed += 1 }
+  t.after(() => { delete doc.getElementById; delete globalThis.print })
+  const state = { index, bundle: { ...bundleA, activities: a }, editor: { dirty: true, draft: false }, language: 'en',
+    options: preferences(), day: 0, resources: bundleA.resources }
+  show(state, main, dialog, record().navigate)
+  const trigger = main.nodes().find(n => n.textContent === 'Print or save as PDF')
+  assert.ok(trigger, 'print button is shown in the week header')
+  assert.equal(printed, 0)
+  trigger.click()
+  assert.equal(printed, 1)
+  assert.ok(host.nodes().some(n => n.className === 'sheet'))
+  assert.ok(host.nodes().some(n => typeof n.textContent === 'string' && n.textContent.includes('Unsaved changes')))
+})

@@ -37,7 +37,7 @@ test('loopback session: assets open; data needs the code; per-week payloads are 
       }).on('error', reject).end()
     })
   }
-  for (const path of ['/', '/loader.js', '/adapter.js', '/app.js', '/styles.css', '/view.js', '/contract.js', '/i18n.js', '/consultation.js']) {
+  for (const path of ['/', '/loader.js', '/adapter.js', '/app.js', '/styles.css', '/view.js', '/contract.js', '/i18n.js', '/consultation.js', '/print.js']) {
     assert.equal((await call(path, {})).status, 200, path)
   }
   assert.match((await call('/', {})).body, /Synthetic data · Read only/)
