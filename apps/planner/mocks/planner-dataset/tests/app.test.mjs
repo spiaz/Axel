@@ -16,6 +16,7 @@ class Node {
   replaceChildren(...nodes) { this.children = nodes }
   addEventListener(event, handler) { this.listeners[event] = handler; if (event !== 'close') this[event] = handler }
   setAttribute(key, value) { this[key] = value }
+  getAttribute(key) { return this[key] ?? null }
   showModal() { this.open = true }
   removeEventListener(event) { delete this.listeners[event] }
   close() { this.open = false; this.listeners.close?.() }
@@ -34,21 +35,26 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 // app.js reads the page when it is imported, so every case gets a fresh module instance.
 let cases = 0
-async function open(t, language = 'en') {
-  const env = setup(t)
+async function open(t, language = 'en', stored = null, prepare = () => {}) {
+  const env = setup(t, stored)
+  prepare(env)
   await import('../app.js?case=' + ++cases)
   if (language === 'en') env.en.click()
   return env
 }
 
-function setup(t) {
+function setup(t, stored = null) {
   const form = new Node(), input = new Node(), message = new Node(), main = new Node()
   const dialog = new Node(), status = new Node()
   const en = new Node(), fr = new Node(), source = new Node()
+  const logout = new Node(), meta = new Node()
+  logout.hidden = true
+  meta.setAttribute('content', '')
   source.textContent = 'Synthetic data · Read only'
   const fields = { input, p: message, h1: new Node(), '#prompt': new Node(), button: new Node() }
   form.querySelector = selector => fields[selector]
-  const byQuery = { '#demo': new Node(), form, main, dialog, '#status': status, '#fr': fr, '#en': en, '#source': source }
+  const byQuery = { '#demo': new Node(), form, main, dialog, '#status': status, '#fr': fr, '#en': en, '#source': source,
+    '#logout': logout, 'meta[name="planner-sign-out"]': meta }
   globalThis.document = {
     documentElement: {},
     querySelector: selector => byQuery[selector] ?? null,
@@ -56,15 +62,26 @@ function setup(t) {
   }
   const originalFetch = globalThis.fetch
   t.after(() => { delete globalThis.document; globalThis.fetch = originalFetch })
-  const policy = { delay: {}, fail: new Set() }
+  const policy = { delay: {}, fail: new Set(), unauthorised: new Set(), network: new Set() }
+  // Session memory: a per-test store stands in for sessionStorage.
+  const store = new Map(stored ? [['planner-preview-code', stored]] : [])
+  globalThis.sessionStorage = {
+    getItem: key => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: key => store.delete(key)
+  }
+  t.after(() => { delete globalThis.sessionStorage })
+  input.lastCode = stored ?? undefined
   globalThis.fetch = async (url, options) => {
     assert.equal(options.headers.Authorization, 'Bearer ' + input.lastCode)
+    if (policy.network.has(url)) throw new TypeError('network unavailable')
+    if (policy.unauthorised.has(url)) return new Response('refused', { status: 401 })
     if (policy.delay[url]) await wait(policy.delay[url])
     if (policy.fail.has(url)) return new Response('refused', { status: 500 })
     if (!(url in responses)) return new Response('refused', { status: 404 })
     return Response.json(responses[url])
   }
-  return { form, input, message, main, status, policy, en, fr, source, fields, dialog }
+  return { form, input, message, main, status, policy, en, fr, source, fields, dialog, store, logout, meta }
 }
 
 async function submit(env, code) {
@@ -245,4 +262,136 @@ test('New week defaults to the latest Monday plus seven days and opens a bilingu
   env.fr.click()
   assert.ok(find(env, 'Brouillon'))
   assert.ok(find(env, 'Nouvelle semaine'))
+})
+
+const KEY = 'planner-preview-code'
+const settle = () => wait(30)
+
+test('V-52: the code is remembered only after a protected API accepts it', async t => {
+  const env = await open(t)
+  env.policy.unauthorised.add('/api/weeks')
+  await submit(env, 'bad-code')
+  assert.equal(env.store.has(KEY), false)
+  env.policy.unauthorised.clear()
+  await submit(env, 'good-code')
+  assert.equal(env.store.get(KEY), 'good-code')
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-A'))
+})
+
+test('V-52: a reload reuses the validated code without typing it', async t => {
+  const env = await open(t, 'en', 'code-r')
+  await settle()
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-A'))
+  assert.ok(!env.input.value, 'the form field is not used on reload')
+  assert.equal(env.store.get(KEY), 'code-r')
+})
+
+test('V-52: a 401 on reload forgets the code and shows the form instead of a schedule', async t => {
+  const env = await open(t, 'en', 'code-u', e => e.policy.unauthorised.add('/api/weeks'))
+  await settle()
+  assert.equal(env.store.has(KEY), false)
+  assert.equal(titleOf(env), undefined)
+  assert.match(env.message.textContent, /Unable to open schedule/)
+})
+
+test('V-52: a 401 during navigation forgets the code and returns to the form', async t => {
+  const env = await open(t)
+  await submit(env, 'code-n')
+  env.policy.unauthorised.add('/api/weeks/SYN-B')
+  find(env, 'Week SYN-B').click()
+  await settle()
+  assert.equal(env.store.has(KEY), false)
+  assert.ok(env.main.children.includes(env.form))
+  assert.match(env.message.textContent, /Session ended/)
+})
+
+test('V-52: a server error on reload keeps the remembered code for a later attempt', async t => {
+  const env = await open(t, 'en', 'code-t', e => e.policy.fail.add('/api/weeks'))
+  await settle()
+  assert.equal(env.store.get(KEY), 'code-t')
+  assert.match(env.message.textContent, /Unable to open schedule/)
+})
+
+test('V-52: a network failure on reload keeps the remembered code', async t => {
+  const env = await open(t, 'en', 'code-w', e => e.policy.network.add('/api/weeks'))
+  await settle()
+  assert.equal(env.store.get(KEY), 'code-w')
+  assert.equal(titleOf(env), undefined)
+})
+
+test('V-52: without sessionStorage the code stays in memory and the page still works', async t => {
+  const env = await open(t)
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get() { throw new Error('storage denied') } })
+  await submit(env, 'code-m')
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-A'))
+  find(env, 'Week SYN-B').click()
+  await settle()
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-B'))
+})
+
+test('V-53: the sign-out button is hidden without a session and visible in every view with one', async t => {
+  const env = await open(t)
+  assert.equal(env.logout.hidden, true)
+  await submit(env, 'code-o')
+  assert.equal(env.logout.hidden, false)
+  assert.equal(env.logout.textContent, 'Sign out')
+  find(env, 'Week SYN-B').click()
+  await settle()
+  assert.equal(env.logout.hidden, false)
+})
+
+test('V-53: local sign-out forgets the code, shows the form and calls no endpoint', async t => {
+  const calls = []
+  globalThis.location = { assign: url => calls.push(url) }
+  t.after(() => { delete globalThis.location })
+  const env = await open(t)
+  await submit(env, 'code-l')
+  env.logout.click()
+  assert.equal(env.store.has(KEY), false)
+  assert.equal(env.logout.hidden, true)
+  assert.ok(env.main.children.includes(env.form))
+  assert.equal(env.message.textContent, 'Signed out.')
+  assert.deepEqual(calls, [])
+  await submit(env, 'code-l2')
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-A'))
+})
+
+test('V-53: unsaved changes ask first; cancelling keeps the session, confirming ends it without saving', async t => {
+  globalThis.window = new Node()
+  t.after(() => { delete globalThis.window })
+  const asked = []
+  let answer = false
+  globalThis.confirm = message => { asked.push(message); return answer }
+  t.after(() => { delete globalThis.confirm })
+  const env = await open(t)
+  const base = globalThis.fetch
+  const sent = []
+  globalThis.fetch = async (url, options) => {
+    sent.push(url)
+    if (url === '/api/weeks') return Response.json({ ...toIndex(model), editable: true, templates: [] })
+    if (url === '/api/weeks/SYN-A') return Response.json({ ...responses[url], dirty: true })
+    return base(url, options)
+  }
+  await submit(env, 'code-d')
+  answer = false
+  env.logout.click()
+  assert.equal(asked.length, 1)
+  assert.equal(env.store.get(KEY), 'code-d')
+  assert.equal(env.logout.hidden, false)
+  answer = true
+  env.logout.click()
+  assert.equal(env.store.has(KEY), false)
+  assert.equal(env.logout.hidden, true)
+  assert.ok(!sent.some(url => url === '/api/save' || url === '/api/edit'), 'sign-out must not send changes')
+})
+
+test('V-53: a configured same-origin sign-out path is the only navigation after sign-out', async t => {
+  const calls = []
+  globalThis.location = { assign: url => calls.push(url) }
+  t.after(() => { delete globalThis.location })
+  const env = await open(t, 'en', null, e => e.meta.setAttribute('content', '/outpost.goauthentik.io/sign_out'))
+  await submit(env, 'code-g')
+  env.logout.click()
+  assert.deepEqual(calls, ['/outpost.goauthentik.io/sign_out'])
+  assert.equal(env.store.has(KEY), false)
 })

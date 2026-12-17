@@ -65,9 +65,11 @@ function internal(address) {
 export function runtimeOptions(args, env, interactive) {
   const { PLANNER_BIND: bind = '127.0.0.1', PLANNER_PROXY_IP: proxy,
     PLANNER_ORIGIN: origin, PLANNER_SECRET_FILE: file, PLANNER_PORT: port,
-    PLANNER_DEMO: demo = '0', PLANNER_REVIEW_WEEK: reviewWeek } = env
+    PLANNER_DEMO: demo = '0', PLANNER_REVIEW_WEEK: reviewWeek, PLANNER_SIGN_OUT_PATH: signOut } = env
   const invalid = () => { throw new Error('Invalid runtime configuration') }
   if (!['0', '1'].includes(demo)) invalid()
+  // Optional same-origin path, for example an identity provider's application sign-out.
+  if (signOut !== undefined && !/^\/(?!\/)[A-Za-z0-9._~/-]{1,200}$/.test(signOut)) invalid()
   if (origin !== undefined) {
     const url = new URL(origin)
     if (url.protocol !== 'https:' || url.origin !== origin || !file) invalid()
@@ -85,16 +87,18 @@ export function runtimeOptions(args, env, interactive) {
     if (!/^[a-f0-9]{64}$/.test(credential)) invalid()
   } else if (!interactive) invalid()
   const options = launchOptions(args)
-  return { ...options, bind, proxy, origin, credential, reviewWeek, demo: !!origin || demo === '1',
+  return { ...options, bind, proxy, origin, credential, reviewWeek, signOut, demo: !!origin || demo === '1',
     port: port === undefined ? options.port : Number(port) }
 }
 
 export function createSession({ source = fixture, working, bind = '127.0.0.1', proxy,
-  origin: external, credential, demo, reviewWeek } = {}) {
+  origin: external, credential, demo, reviewWeek, signOut } = {}) {
   const payloads = buildPayloads(source)
   const page = assets.get('/').body.toString().replace('{{source}} · Read only',
     working ? 'Working schedule · Edit' : source === fixture ? 'Synthetic data · Read only' : 'Private data · Read only')
     .replace('{{banner}}', demo ? '<div id="demo" class="demo">Démonstrateur — Planning non officiel.</div>' : '')
+    // Allow-list again at render time: the value can only ever be a plain path.
+    .replace('{{signOut}}', (signOut ?? '').replace(/[^A-Za-z0-9._~/-]/g, ''))
   const weekly = (code, refresh = false) => {
     const raw = payloads.weeks.get(code)
     if (!working && code !== reviewWeek) return raw
@@ -118,11 +122,15 @@ export function createSession({ source = fixture, working, bind = '127.0.0.1', p
       })
       res.end(content)
     }
-    const { origin, 'sec-fetch-site': site } = req.headers
+    const { origin, 'sec-fetch-site': site, 'sec-fetch-mode': mode, 'sec-fetch-dest': dest } = req.headers
+    // Only a top-level document navigation to the home page may arrive cross-site or same-site
+    // (for example, the return from the identity provider). Every other request keeps the strict rule.
+    const navigation = req.method === 'GET' && req.url === '/' && mode === 'navigate' && dest === 'document' &&
+      (site === 'cross-site' || site === 'same-site')
     if ((proxy && req.socket.remoteAddress !== proxy) || req.headers.host !== host ||
         (origin !== undefined && origin !== (external ?? 'http://' + host)) ||
         (external && req.method === 'POST' && !origin) ||
-        (site && !['none', 'same-origin'].includes(site))) return send(403)
+        (site && !['none', 'same-origin'].includes(site) && !navigation)) return send(403)
     const write = working && req.method === 'POST' && ['/api/edit', '/api/save'].includes(req.url)
     if (req.method !== 'GET' && !write) return send(405)
     if (req.url.startsWith('/api/')) {

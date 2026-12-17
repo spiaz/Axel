@@ -50,6 +50,10 @@ const fr = {
   'Unable to open schedule. Check the server and access code.': 'Ouverture impossible. Vérifiez le serveur et le code.',
   'This week could not be loaded. The previous view is unchanged.': 'Chargement impossible. La vue précédente est conservée.',
   'The schedule could not be displayed.': 'Affichage du planning impossible.',
+  'Session ended. Enter the access code again.': 'Session terminée. Saisissez à nouveau le code d’accès.',
+  'Sign out': 'Se déconnecter', 'Signed out.': 'Déconnexion effectuée.',
+  'Unsaved changes are not saved. They remain in server memory until it stops. Sign out anyway?':
+    'Des modifications ne sont pas enregistrées. Elles restent en mémoire du serveur jusqu’à son arrêt. Se déconnecter quand même ?',
   Resources: 'Ressources', Coaches: 'Formateurs', Groups: 'Groupes', Types: 'Types',
   Day: 'Jour', Week: 'Semaine', Detailed: 'Détaillé', Compact: 'Compact', Filters: 'Filtres',
   Reset: 'Réinitialiser', 'Hide empty resources': 'Masquer les ressources sans activité',
