@@ -245,3 +245,78 @@ test('unattended synthetic CLI starts with a private credential file and logs no
   }
   assert.equal(bytes, 0)
 })
+
+test('V-56: only top-level navigation to the home page may be cross-site or same-site', async t => {
+  const local = createSession()
+  local.listen(0)
+  await once(local.server, 'listening')
+  t.after(() => new Promise(resolve => local.server.close(resolve)))
+  const port = local.server.address().port
+  const auth = { Authorization: 'Bearer ' + local.secret }
+  const nav = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' }
+  const call = (path, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+    request({ host: '127.0.0.1', port, path, method, headers }, res => {
+      res.resume()
+      res.on('end', () => resolve(res.statusCode))
+    }).on('error', reject).end()
+  })
+  // Allowed: the page itself, with exact navigation metadata.
+  for (const site of ['cross-site', 'same-site'])
+    assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': site }), 200, 'navigation ' + site)
+  // Unchanged: same-origin, none and no metadata.
+  assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': 'same-origin' }), 200)
+  assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': 'none' }), 200)
+  assert.equal(await call('/'), 200)
+  // Refused: cross-site or same-site without the exact navigation headers.
+  for (const headers of [
+    { 'Sec-Fetch-Site': 'cross-site' },
+    { 'Sec-Fetch-Site': 'same-site', 'Sec-Fetch-Mode': 'navigate' },
+    { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'no-cors', 'Sec-Fetch-Dest': 'document' },
+    { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'iframe' },
+    { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'empty' },
+    { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate' }
+  ]) assert.equal(await call('/', headers), 403, JSON.stringify(headers))
+  // Refused: other paths, with valid navigation metadata and a valid secret.
+  for (const path of ['/?x=1', '/styles.css', '/app.js', '/api/weeks', '/api/weeks/SYN-A', '/api/resources', '/index.html']) {
+    assert.equal(await call(path, { ...auth, ...nav, 'Sec-Fetch-Site': 'cross-site' }), 403, path)
+    assert.equal(await call(path, { ...auth, ...nav, 'Sec-Fetch-Site': 'same-site' }), 403, path)
+  }
+  // Refused: API requests from another site, even with a valid secret.
+  assert.equal(await call('/api/weeks', { ...auth, 'Sec-Fetch-Site': 'cross-site' }), 403)
+  // Refused: write methods are never a navigation.
+  assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': 'cross-site' }, 'POST'), 403)
+  // Refused: wrong Host, Origin or proxy peer, even for a valid navigation.
+  assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': 'cross-site', Host: 'elsewhere.invalid' }), 403)
+  assert.equal(await call('/', { ...nav, 'Sec-Fetch-Site': 'cross-site', Origin: 'https://elsewhere.invalid' }), 403)
+  const proxied = createSession({ proxy: '10.0.0.3' })
+  proxied.listen(0)
+  await once(proxied.server, 'listening')
+  t.after(() => new Promise(resolve => proxied.server.close(resolve)))
+  assert.equal(await new Promise((resolve, reject) => {
+    request({ host: '127.0.0.1', port: proxied.server.address().port, path: '/',
+      headers: { ...nav, 'Sec-Fetch-Site': 'cross-site' } }, res => {
+      res.resume(); res.on('end', () => resolve(res.statusCode))
+    }).on('error', reject).end()
+  }), 403)
+})
+
+test('V-56: the cross-site navigation exception keeps HTTPS host, origin and proxy checks', async t => {
+  const code = createSession().secret
+  const origin = 'https://preview.example.org'
+  const session = createSession({ origin, credential: code, proxy: '127.0.0.1', bind: '127.0.0.1' })
+  session.listen(0)
+  await once(session.server, 'listening')
+  t.after(() => new Promise(resolve => session.server.close(resolve)))
+  const port = session.server.address().port
+  const nav = { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Site': 'cross-site' }
+  const call = (headers, path = '/') => new Promise((resolve, reject) => {
+    request({ host: '127.0.0.1', port, path, headers }, res => {
+      res.resume(); res.on('end', () => resolve(res.statusCode))
+    }).on('error', reject).end()
+  })
+  // The loopback peer is the configured proxy here; the public host is the external origin.
+  assert.equal(await call({ ...nav, Host: 'preview.example.org' }), 200)
+  assert.equal(await call({ ...nav, Host: '127.0.0.1:' + port }), 403)
+  assert.equal(await call({ ...nav, Host: 'preview.example.org', Origin: 'https://elsewhere.invalid' }), 403)
+  assert.equal(await call({ ...nav, Host: 'preview.example.org', Authorization: 'Bearer ' + code }, '/api/weeks'), 403)
+})

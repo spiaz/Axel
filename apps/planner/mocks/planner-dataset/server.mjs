@@ -118,11 +118,15 @@ export function createSession({ source = fixture, working, bind = '127.0.0.1', p
       })
       res.end(content)
     }
-    const { origin, 'sec-fetch-site': site } = req.headers
+    const { origin, 'sec-fetch-site': site, 'sec-fetch-mode': mode, 'sec-fetch-dest': dest } = req.headers
+    // Only a top-level document navigation to the home page may arrive cross-site or same-site
+    // (for example, the return from the identity provider). Every other request keeps the strict rule.
+    const navigation = req.method === 'GET' && req.url === '/' && mode === 'navigate' && dest === 'document' &&
+      (site === 'cross-site' || site === 'same-site')
     if ((proxy && req.socket.remoteAddress !== proxy) || req.headers.host !== host ||
         (origin !== undefined && origin !== (external ?? 'http://' + host)) ||
         (external && req.method === 'POST' && !origin) ||
-        (site && !['none', 'same-origin'].includes(site))) return send(403)
+        (site && !['none', 'same-origin'].includes(site) && !navigation)) return send(403)
     const write = working && req.method === 'POST' && ['/api/edit', '/api/save'].includes(req.url)
     if (req.method !== 'GET' && !write) return send(405)
     if (req.url.startsWith('/api/')) {

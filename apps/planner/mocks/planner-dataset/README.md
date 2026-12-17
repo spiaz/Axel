@@ -239,6 +239,10 @@ backup recovery and the unofficial banner through the actual proxy.
 
 - By default the server listens on `127.0.0.1` only and refuses any `Host` other than
   `127.0.0.1:<port>`, any foreign `Origin` and any cross-site fetch metadata.
+  The one exception is a top-level `GET /` navigation with `Sec-Fetch-Mode: navigate`
+  and `Sec-Fetch-Dest: document`, which may arrive cross-site or same-site (for
+  example, when returning from the identity provider). Host, Origin, proxy peer
+  and API authentication still apply, and every other path or method stays refused.
 - Read-only modes accept only `GET`. Editing adds authenticated JSON
   `POST /api/edit` and `POST /api/save` with server-selected paths.
   The index marks edit mode. Editable weeks contain individual working
