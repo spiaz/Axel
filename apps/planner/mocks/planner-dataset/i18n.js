@@ -82,6 +82,11 @@ const fr = {
   'Print or save as PDF': 'Imprimer ou enregistrer en PDF', Season: 'Saison', Printed: 'Imprimé le',
   'Alternative, not confirmed': 'Alternative non confirmée',
   'Imported source, not a draft': 'Source importée, pas un brouillon',
+  From: 'Du', to: 'au', 'Assignment not recorded': 'Affectation non renseignée',
+  'Without resource': 'Sans ressource', 'Without coach': 'Sans formateur', 'Without group': 'Sans groupe',
+  'Unlabelled entries are group lessons.': 'Sans mention : cours collectif.',
+  'Unofficial demonstrator. This sheet is not an official planning.':
+    'Démonstrateur non officiel : ce document n’est pas un planning officiel.',
   'Only the current view and filters are printed.': 'Seules la vue et les filtres actuels sont imprimés.',
   'Cancelled activities are not shown.': 'Les activités annulées ne sont pas affichées.',
   'Individual participants are not shown.': 'Aucun participant individuel n’est affiché.',

@@ -479,7 +479,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
   bar.append(button(t('Print or save as PDF'), () => printSheet(document, document.getElementById('print-sheet'),
     sheetModel({ week, season: bundle.season, timezone: bundle.timezone, all, options, lists: ctx.lists, resources,
-      dirty: Boolean(state.editor?.dirty), printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB',
+      dirty: Boolean(state.editor?.dirty), locale: language === 'fr' ? 'fr-CH' : 'en-GB', printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB',
         { timeZone: bundle.timezone }) }, t, day => dayLabel(week, day)), t)))
   if (index.weeks.length > 2) {
     const select = element('select')

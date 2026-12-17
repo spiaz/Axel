@@ -650,6 +650,6 @@ test('the print button renders the current week into the print host and opens th
   assert.equal(printed, 0)
   trigger.click()
   assert.equal(printed, 1)
-  assert.ok(host.nodes().some(n => n.className === 'sheet'))
+  assert.ok(host.nodes().some(n => n.className === 'ps-sheet'))
   assert.ok(host.nodes().some(n => typeof n.textContent === 'string' && n.textContent.includes('Unsaved changes')))
 })

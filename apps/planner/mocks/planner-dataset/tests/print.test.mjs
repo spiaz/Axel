@@ -12,37 +12,44 @@ const built = buildPayloads()
 const bundle = freezeSource(JSON.parse(built.weeks.get('SYN-A')))
 const all = project(bundle)
 const fr = key => translate('fr', key)
+const en = key => translate('en', key)
 const dayLabel = day => 'D' + day
 
 // Same input shape as show(): projected items, lists, filters and the draft flag.
-function input(items, { week = bundle.week, options = preferences(), dirty = false, source = bundle } = {}) {
+function input(items, { week = bundle.week, options = preferences(), dirty = false, source = bundle, locale = 'fr-CH' } = {}) {
   return {
     week, season: source.season, timezone: source.timezone, all: items, options,
     lists: choices(items, source, source.resources), resources: source.resources,
-    dirty, printedAt: '17.12.2026 10:00'
+    dirty, locale, printedAt: '17.12.2026 10:00'
   }
 }
 
+const boxes = model => model.lanes.flatMap(lane => lane.cells.flat())
+const countOf = (model, predicate) => boxes(model).filter(predicate).reduce((sum, box) => sum + box.count, 0)
+const minutes = value => String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0')
+
 // Projection of one activity, reused to build precise scenarios.
 const base = all[0]
-const at = (start, end, extra = {}) => ({ ...base, day: 2, span: { start, end }, timeSource: 'activity', ...extra })
+const at = (start, end, extra = {}) => ({ ...base, day: 2, span: { start, end }, timeSource: 'activity', subtype: null, ...extra })
 
-test('title keeps the recorded seasonal code, the season and the Monday to Sunday dates', () => {
+test('title keeps the recorded seasonal code and the period is written out in French', () => {
   const model = sheetModel(input(all), fr, dayLabel)
   assert.equal(model.title, 'Semaine saisonnière ' + bundle.week.code)
   assert.equal(model.season, bundle.season)
-  assert.equal(model.dateStart, bundle.week.dateStart)
-  assert.equal(model.dateEnd, '2032-03-07')
+  assert.equal(model.period, 'Du 1 au 7 mars 2032')
   assert.equal(model.days.length, 7)
 })
 
-test('end date is start plus six days across a month and a year boundary', () => {
-  const crossYear = { ...bundle.week, dateStart: '2031-12-29' }
-  assert.equal(sheetModel(input(all, { week: crossYear }), fr, dayLabel).dateEnd, '2032-01-04')
-  const leapMonth = { ...bundle.week, dateStart: '2032-02-23' }
-  assert.equal(sheetModel(input(all, { week: leapMonth }), fr, dayLabel).dateEnd, '2032-02-29')
-  const plainMonth = { ...bundle.week, dateStart: '2031-02-23' }
-  assert.equal(sheetModel(input(all, { week: plainMonth }), fr, dayLabel).dateEnd, '2031-03-01')
+test('period spans a year and a month boundary, with leap years handled by the calendar', () => {
+  const period = dateStart => sheetModel(input(all, { week: { ...bundle.week, dateStart } }), fr, dayLabel).period
+  assert.equal(period('2031-12-29'), 'Du 29 décembre 2031 au 4 janvier 2032')
+  assert.equal(period('2032-02-23'), 'Du 23 au 29 février 2032')
+  assert.equal(period('2031-02-23'), 'Du 23 février au 1 mars 2031')
+})
+
+test('English period reads from and to', () => {
+  const model = sheetModel(input(all, { locale: 'en-GB' }), en, dayLabel)
+  assert.equal(model.period, 'From 1 to 7 March 2032')
 })
 
 test('cancelled activities are excluded by the projection and never printed', () => {
@@ -56,15 +63,18 @@ test('cancelled activities are excluded by the projection and never printed', ()
 })
 
 test('alternatives are marked as not confirmed and CP activities are labelled CP', () => {
-  const alternate = all.find(item => item.block.alternate)
-  const cp = all.find(item => item.type === 'cp')
-  assert.ok(alternate, 'fixture must contain an alternative block')
-  assert.ok(cp, 'fixture must contain a CP activity')
-  const entries = sheetModel(input(all), fr, dayLabel).rows.flatMap(row => row.cells.flat())
-  const alternatives = entries.filter(entry => entry.alternative)
-  assert.equal(alternatives.length, all.filter(item => item.block.alternate).length)
-  assert.equal(entries.filter(entry => entry.label === 'CP').length, all.filter(item => item.type === 'cp').length)
-  assert.equal(alternate.label !== undefined, true)
+  const alternatives = all.filter(item => item.block.alternate).length
+  const cps = all.filter(item => item.type === 'cp').length
+  assert.ok(alternatives > 0, 'fixture must contain an alternative block')
+  assert.ok(cps > 0, 'fixture must contain a CP activity')
+  const model = sheetModel(input(all), fr, dayLabel)
+  assert.equal(countOf(model, box => box.alternative), alternatives)
+  assert.equal(countOf(model, box => box.label === 'CP'), cps)
+})
+
+test('group lessons carry no repeated label, so "Cours collectif" is never printed per entry', () => {
+  const model = sheetModel(input(all), fr, dayLabel)
+  assert.ok(boxes(model).every(box => box.label !== 'Cours collectif' && box.label !== 'Group lesson'))
 })
 
 test('no individual participant is included in the printable model', () => {
@@ -88,24 +98,79 @@ test('filters are applied as on screen, alone and combined, and the printed scop
   options.filters.resources = new Set([resource.id])
   const model = sheetModel(input(all, { options }), fr, dayLabel)
   assert.equal(model.shown, filterItems(all, options.filters).length)
-  assert.ok(model.rows.every(row => row.title === resource.name))
+  assert.ok(model.lanes.every(lane => lane.title === resource.name))
   assert.deepEqual(model.filters, [resource.name])
 
-  const coach = bundle.coaches[0]
-  options.filters.coaches = new Set([coach.id])
+  options.filters.coaches = new Set([bundle.coaches[0].id])
   const combined = sheetModel(input(all, { options }), fr, dayLabel)
   assert.equal(combined.shown, filterItems(all, options.filters).length)
   assert.equal(combined.filters.length, 2)
 })
 
-test('long days in an amplitude of fourteen hours print 24-hour times, with simultaneous and short activities in time order', () => {
+test('an amplitude of fourteen hours prints 24-hour times, simultaneous and short activities in time order', () => {
   const resource = bundle.resources[0].id
   const items = [at(420, 1260, { resource }), at(430, 435, { resource }), at(425, 440, { resource })]
   const model = sheetModel(input(items), fr, dayLabel)
-  const cell = model.rows[0].cells[2]
-  assert.deepEqual(cell.map(entry => entry.time), ['07:00–21:00', '07:05–07:20', '07:10–07:15'])
-  assert.equal(cell[0].duration, '840′')
-  for (const entry of cell) assert.ok(!/AM|PM/i.test(entry.time))
+  const cell = model.lanes[0].cells[2]
+  assert.deepEqual(cell.map(box => box.time), ['07:00–21:00', '07:05–07:20', '07:10–07:15'])
+  assert.equal(cell.length, 3, 'different times never merge')
+  for (const box of cell) assert.ok(!/AM|PM/i.test(box.time))
+})
+
+test('identical time, label and resource merge into one box, and every activity is kept', () => {
+  const resource = bundle.resources[0].id
+  const items = [at(600, 660, { resource }), at(600, 660, { resource }), at(600, 660, { resource })]
+  const model = sheetModel(input(items), fr, dayLabel)
+  const merged = model.lanes[0].cells[2]
+  assert.equal(merged.length, 1)
+  assert.equal(merged[0].count, 3)
+})
+
+test('a dense week of about 150 synthetic activities keeps every activity, time and assignment', () => {
+  const resources = bundle.resources.map(r => r.id)
+  const items = Array.from({ length: 150 }, (_, i) => at(
+    480 + (i % 40) * 15, 480 + (i % 40) * 15 + 30 + (i % 4) * 15,
+    { day: i % 7, resource: resources[i % resources.length], type: i % 5 === 0 ? 'cp' : 'group_or_off_ice', label: i % 5 === 0 ? 'Private lesson' : 'Group lesson' }))
+  const model = sheetModel(input(items), fr, dayLabel)
+  assert.equal(model.shown, 150)
+  assert.equal(countOf(model, () => true), 150)
+  const expected = new Map()
+  for (const item of items) {
+    const key = [item.day, item.resource, minutes(item.span.start) + '–' + minutes(item.span.end),
+      item.type === 'cp' ? 'CP' : ''].join('|')
+    expected.set(key, (expected.get(key) ?? 0) + 1)
+  }
+  model.lanes.forEach(lane => {
+    const resource = bundle.resources.find(r => r.name === lane.title).id
+    lane.cells.forEach((cell, day) => cell.forEach(box => {
+      const key = [day, resource, box.time, box.label].join('|')
+      assert.equal(expected.get(key), box.count, key)
+      expected.delete(key)
+    }))
+  })
+  assert.equal(expected.size, 0, 'no expected activity is missing from the sheet')
+})
+
+test('a filtered planning with two activities prints exactly those two', () => {
+  const resource = bundle.resources[0].id
+  const items = [at(540, 600, { resource }), at(660, 720, { resource, day: 4 })]
+  const options = preferences()
+  options.filters.resources = new Set([resource])
+  const model = sheetModel(input(items, { options }), fr, dayLabel)
+  assert.equal(model.shown, 2)
+  assert.equal(countOf(model, () => true), 2)
+  assert.equal(model.lanes.length, 1)
+})
+
+test('an unset dimension prints nothing, while a missing assignment is stated', () => {
+  const resource = bundle.resources[0].id
+  const none = at(540, 600, { resource, groups: { state: 'none', ids: [] }, coaches: { state: 'none', ids: [] } })
+  const absent = at(660, 720, { resource, groups: { state: 'none', ids: [] }, coaches: { state: 'absent', ids: [] } })
+  const model = sheetModel(input([none, absent]), fr, dayLabel)
+  const [first, second] = boxes(model)
+  assert.deepEqual(first.lines, [])
+  assert.equal(second.lines.length, 1)
+  assert.ok(second.lines[0].endsWith('Affectation non renseignée'))
 })
 
 test('printing never mutates the projected activities or the bundle', () => {
@@ -119,17 +184,18 @@ test('printing never mutates the projected activities or the bundle', () => {
 })
 
 test('English output keeps the same structure with English labels', () => {
-  const en = key => translate('en', key)
-  const model = sheetModel(input(all, { week: { ...bundle.week, status: 'draft' } }), en, dayLabel)
+  const model = sheetModel(input(all, { week: { ...bundle.week, status: 'draft' }, locale: 'en-GB' }), en, dayLabel)
   assert.equal(model.status, 'Draft')
   assert.equal(model.view, 'Resources')
-  assert.ok(model.rows.length > 0)
+  assert.ok(model.lanes.length > 0)
 })
 
 test('every new interface string has a French translation', () => {
   for (const key of ['Print or save as PDF', 'Season', 'Printed', 'Alternative, not confirmed',
     'Only the current view and filters are printed.', 'Cancelled activities are not shown.',
-    'Individual participants are not shown.', 'Imported source, not a draft'])
+    'Individual participants are not shown.', 'Imported source, not a draft', 'From', 'to',
+    'Assignment not recorded', 'Without resource', 'Without coach', 'Without group',
+    'Unlabelled entries are group lessons.', 'Unofficial demonstrator. This sheet is not an official planning.'])
     assert.notEqual(fr(key), key, `missing French translation for ${key}`)
 })
 
@@ -141,16 +207,20 @@ class Node {
   all() { return [this, ...this.children.flatMap(child => child.all?.() ?? [])] }
 }
 
-test('rendered sheet has a repeating header row with the lane column and seven days', () => {
-  const document = { createElement: tag => Object.assign(new Node(), { tag, textContent: '' }) }
+test('each lane is its own table with a repeating header that carries the lane title and seven days', () => {
+  const document = { createElement: tag => Object.assign(new Node(), { tag, textContent: '', className: '' }) }
   const model = sheetModel(input(all), fr, dayLabel)
   const sheet = renderSheet(document, model, fr)
-  const nodes = sheet.all()
-  const table = nodes.find(node => node.tag === 'table')
-  const head = table.children[0].children[0]
-  assert.equal(head.children.length, 8)
-  assert.equal(head.children[1].textContent, 'D0')
-  assert.equal(nodes.filter(node => node.tag === 'div' && node.className.startsWith('entry')).length,
-    model.rows.reduce((sum, row) => sum + row.cells.flat().length, 0))
-  assert.ok(nodes.some(node => node.textContent === model.title))
+  const tables = sheet.all().filter(node => node.tag === 'table')
+  assert.equal(tables.length, model.lanes.length)
+  for (const [index, table] of tables.entries()) {
+    const headRow = table.children[0].children[0]
+    assert.equal(headRow.children.length, 8)
+    assert.equal(headRow.children[0].textContent, model.lanes[index].title)
+    assert.equal(headRow.children[0].className, 'ps-lane-title')
+    assert.equal(headRow.children[1].textContent, 'D0')
+  }
+  const entries = sheet.all().filter(node => node.className?.startsWith('ps-entry'))
+  assert.equal(entries.length, boxes(model).length)
+  assert.ok(sheet.all().some(node => node.textContent === model.title))
 })

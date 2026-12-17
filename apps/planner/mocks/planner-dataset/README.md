@@ -434,9 +434,17 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
 - Cancelled activities are not printed. Alternatives are marked "not confirmed".
   CP activities are labelled CP. Times use the 24-hour format.
 - Individual participants are never printed, and the sheet requests no new data.
+- One table per resource, coach or group. Its title and day headers repeat on every
+  page. Rows may break across pages, entries do not, so pages are not left mostly empty.
+- Activities with the same time, label and resource merge into one box that lists each
+  activity's groups and coaches. Different times never merge, and each assignment line
+  keeps its groups together with its coaches.
+- Group lessons carry no label. Missing assignments are stated; not-applicable
+  dimensions are omitted.
 - Limits: pagination and repeated header rows come from the browser's print engine,
-  so output varies slightly between browsers. The sheet is a list per day and lane,
-  not a pixel timeline.
+  so output varies slightly between browsers. The bottom margin text uses CSS margin
+  boxes, which older browsers ignore. The sheet is a list per day and lane, not a
+  pixel timeline.
 
 ## Working file compatibility
 
