@@ -22,6 +22,14 @@ let language = 'fr'
 let resources
 const t = key => translate(language, key)
 
+// The code is kept for this tab only, and only after a protected API accepted it.
+// Without sessionStorage (private mode, policy) it stays in memory for the page's lifetime.
+const STORAGE_KEY = 'planner-preview-code'
+const storage = () => { try { return globalThis.sessionStorage ?? null } catch { return null } }
+const remember = code => { try { storage()?.setItem(STORAGE_KEY, code) } catch { /* memory only */ } }
+const forget = () => { try { storage()?.removeItem(STORAGE_KEY) } catch { /* nothing stored */ } }
+const recalled = () => { try { return storage()?.getItem(STORAGE_KEY) ?? null } catch { return null } }
+
 const editor = {
   busy: false, dirty: false, draft: false, message: '',
   async submit(command) {
@@ -39,7 +47,11 @@ const editor = {
       editor.dirty = current.bundle.dirty
       editor.message = saving ? 'Saved' : ''
       return true
-    } catch {
+    } catch (error) {
+      if (error.status === 401) {
+        expire(t('Session ended. Enter the access code again.'))
+        return false
+      }
       editor.message = saving ? 'Save failed. Changes remain in memory.' : 'Change refused. Check the fields and references.'
       return false
     } finally {
@@ -105,7 +117,8 @@ async function navigate(code, day) {
     try {
       bundle = await loadWeek(secret, code)
       if (!index.editable) weeks.set(code, bundle)
-    } catch {
+    } catch (error) {
+      if (error.status === 401) return expire(t('Session ended. Enter the access code again.'))
       if (mine === ticket) status.textContent = t('This week could not be loaded. The previous view is unchanged.')
       return
     }
@@ -123,26 +136,56 @@ async function navigate(code, day) {
   }
 }
 
-form.addEventListener('submit', async event => {
-  event.preventDefault()
+// Returns 'ok', 'stale' (a newer action started meanwhile) or 'refused'.
+// A new access code starts a new session: nothing from the previous one is kept.
+async function start(code) {
   const mine = ++ticket
-  const code = input.value.trim()
-  input.value = ''
-  message.textContent = ''
   let loaded
   try {
     loaded = await Promise.all([loadIndex(code), loadResources(code)])
-  } catch {
-    if (mine === ticket) message.textContent = t('Unable to open schedule. Check the server and access code.')
-    return
+  } catch (error) {
+    if (error.status === 401) forget()
+    return mine === ticket ? 'refused' : 'stale'
   }
-  if (mine !== ticket) return
-  // A new access code starts a new session: nothing from the previous one is kept.
+  if (mine !== ticket) return 'stale'
   secret = code
   index = loaded[0]
   if (index.editable) window.addEventListener('beforeunload', warnBeforeLeaving)
   resources = orderResources(loaded[1])
   current = null
   weeks.clear()
+  remember(code)
   await navigate(index.weeks[0].code, 0)
+  return 'ok'
+}
+
+// The server no longer accepts the code: forget it and show the form again.
+function expire(reason) {
+  forget()
+  if (index?.editable) window.removeEventListener('beforeunload', warnBeforeLeaving)
+  ++ticket
+  secret = null
+  index = null
+  current = null
+  weeks.clear()
+  editor.dirty = false
+  editor.draft = false
+  main.replaceChildren(form)
+  dialog.close()
+  status.textContent = ''
+  message.textContent = reason
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  const code = input.value.trim()
+  input.value = ''
+  message.textContent = ''
+  if (await start(code) === 'refused') message.textContent = t('Unable to open schedule. Check the server and access code.')
+})
+
+// A reload in the same tab reuses the code the server accepted. A transient failure keeps it.
+const remembered = recalled()
+if (remembered) start(remembered).then(result => {
+  if (result === 'refused') message.textContent = t('Unable to open schedule. Check the server and access code.')
 })

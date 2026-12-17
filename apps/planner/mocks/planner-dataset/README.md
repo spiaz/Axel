@@ -251,6 +251,11 @@ backup recovery and the unofficial banner through the actual proxy.
   symbolic link or a non-regular file among the served assets prevents startup.
 - Data routes require the per-process code in an `Authorization: Bearer`
   header. The code is never placed in a URL.
+- After the server accepts the code, the page keeps it in `sessionStorage` for
+  that browser tab only, so a reload reuses it. A `401` removes it and returns
+  to the form. Network or server errors keep it. Without `sessionStorage` the
+  code stays in memory until the page closes. It is never stored in
+  `localStorage`, a cookie or the URL.
 - `GET /api/resources` returns only the ordered resource IDs and names,
   including unused resources. It uses the same authentication as the weeks.
 - `GET /api/weeks` returns the week index only: season, timezone, and for each
