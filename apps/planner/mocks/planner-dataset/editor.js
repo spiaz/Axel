@@ -1,5 +1,9 @@
 import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
+import { participantLabel, participantsSummary } from './consultation.js'
+
+// Display names of the skaters in the week payload; identifiers stay the keys.
+const skaterNames = bundle => new Map((bundle.skaters ?? []).map(s => [s.id, s.name]))
 
 export const time = n => [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, '0')).join(':')
 
@@ -211,7 +215,7 @@ export function operationForm(dialog, state, item, action) {
     const picks = candidates.map((a, i) => {
       const text = [String(i + 1), a.span ? time(a.span.start) + '–' + time(a.span.end) : t('Time unknown'),
         a.block.alternate && t('Alternative'), names(bundle.coaches, a.coaches.ids),
-        names(bundle.groups, a.groups.ids), a.participants.items.map(p => p.skaterId ?? t(p.status)).join(', '),
+        names(bundle.groups, a.groups.ids), participantsSummary(a.participants, skaterNames(bundle), t),
         a.comment].filter(Boolean).join(' · ')
       const input = check(box, text, a.id === item.id)
       input.disabled = a.id === item.id
@@ -256,7 +260,7 @@ export function operationForm(dialog, state, item, action) {
     return () => ({ span: span(), resource: resource.value, coaches: coaches(), groups: groups(), participants: [] })
   })
   const people = item.participants.items.map((p, i) => {
-    const select = field(t('Participants') + ' ' + (i + 1) + ' · ' + (p.skaterId ?? t(p.status)), node('select'))
+    const select = field(t('Participants') + ' ' + (i + 1) + ' · ' + participantLabel(p, skaterNames(bundle), t), node('select'))
     select.required = true
     option(select, '—', '')
     for (const k of [0, 1]) option(select, t('Activity') + ' ' + (k + 1), String(k))

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, writeFileSync, renameSync, unlinkSync, linkSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { normalizeSource, toWeekPayload, toIndex, draftWeek, TYPE_LABELS } from './contract.js'
+import { normalizeSource, toWeekPayload, toIndex, draftWeek, skaterList, TYPE_LABELS } from './contract.js'
 import { project } from './adapter.js'
 
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
@@ -362,8 +362,10 @@ export function openWorking(referencePath) {
     const activities = [...rows.values()].filter(r => !r.replacedBy && r.fields.week === code).map(materialize)
     const { blocks, ...meta } = base.week
     const resources = [...new Set(activities.map(a => a.resource))].map(id => refs.resources.get(id))
+    // Only skaters assigned to the current activities; edits may add or remove them.
+    const skaters = new Set(activities.flatMap(a => a.participants.items.map(p => p.skaterId)).filter(Boolean))
     return { ...base, week: meta, activities, dirty, resources,
-      coaches: [...refs.coaches.values()], groups: [...refs.groups.values()] }
+      coaches: [...refs.coaches.values()], groups: [...refs.groups.values()], skaters: skaterList(refs.skaters, skaters) }
   }
 
   function save() {

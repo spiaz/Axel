@@ -451,6 +451,29 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
   browser's print engine, so output varies slightly between browsers. The sheet is a
   list per day and lane, not a pixel timeline.
 
+## Participant labels in private lessons
+
+Private lesson (CP) headings name their participants: `CP · Emma D.`, `CP · Emma D., ?`,
+`CP · Libre` for an explicit free slot, or `CP · ?` when no participant is recorded.
+A single word or an existing `Prénom N.` label is kept as it is.
+
+- The week payload carries `skaters` for the skaters used in that week only, as
+  `{ id, name }`. `name` is the display form `Prénom N.`, computed on the server, so
+  the family name is never transmitted. Identifiers are the keys; labels are never used
+  as identifiers, and homonyms stay distinct by identifier.
+- Edit payloads carry the same display names, limited to the current activities.
+- Status is shown in detail panels. An uncertain participant (ambiguous or unconfirmed)
+  keeps a trailing `?`.
+- When no participant is associated, a CP heading shows the planning comment in
+  guillemets, `CP · « text »`, as typed. A comment is never parsed as an identity and is
+  never matched against the reference. With an associated participant, the participant
+  is shown and the comment stays in the detail panel and the tooltip.
+- Comments and participant names are not printed in the PDF sheet at this stage.
+- Changing a label in the reference changes only the display name; assignments and
+  identifiers are untouched.
+- Assisted, human-validated matching of existing comments with the skater reference is
+  deferred. No data is migrated or rewritten.
+
 ## Working file compatibility
 
 The server reads versions 1, 2 and 3. Version 1 stores the initial snapshot

@@ -27,6 +27,33 @@ export function filterItems(items, filters) {
 
 export const palette = ['green', 'blue', 'orange', 'pink', 'gray', 'purple', 'teal', 'gold']
 
+// One participant entry. Confirmed names are plain, uncertain ones end with "?",
+// an explicit free slot reads "Free" and an entry without identifier is "?".
+// Labels come from the payload (display form); identifiers are only keys.
+export function participantLabel(entry, names, t) {
+  if (entry.skaterId === null) return entry.status === 'free' ? t('Free') : '?'
+  const name = names.get(entry.skaterId) ?? t('Unknown skater')
+  return ['listed', 'matched'].includes(entry.status) ? name : name + ' ?'
+}
+
+// Block-level summary. Missing or empty participant data is "?", never a free slot.
+export function participantsSummary(entry, names, t) {
+  if (entry.state !== 'listed') return '?'
+  return entry.items.map(p => participantLabel(p, names, t)).join(', ')
+}
+
+// Private-lesson heading, by precedence: an associated participant, then an
+// explicit free slot, then the free-text planning comment, then "?". The comment
+// is shown as typed: it is never parsed as an identity or matched to the reference.
+export function cpHeading(item, names, t) {
+  const entry = item.participants
+  const listed = entry.state === 'listed'
+  if (listed && entry.items.some(p => p.skaterId !== null)) return 'CP · ' + participantsSummary(entry, names, t)
+  if (listed && entry.items.some(p => p.skaterId === null && p.status === 'free')) return 'CP · ' + t('Free')
+  if (item.comment) return 'CP · « ' + item.comment + ' »'
+  return 'CP · ' + participantsSummary(entry, names, t)
+}
+
 // Optional leading IDs. The rest follow the complete source catalogue order.
 const preferredOrder = []
 export function orderResources(resources) {

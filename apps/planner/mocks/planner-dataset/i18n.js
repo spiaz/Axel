@@ -72,7 +72,7 @@ const fr = {
   Activity: 'Activité', 'Activity times': 'Horaires propres', 'Unknown resource': 'Ressource inconnue',
   'Not provided': 'Non renseigné', Unknown: 'Inconnu', 'None assigned': 'Aucune affectation',
   'Invalid in source': 'Invalide dans la source', Unresolved: 'Non résolu',
-  'None recorded': 'Aucun', 'Free slot': 'Créneau libre', 'Unknown skater': 'Patineur inconnu',
+  'None recorded': 'Aucun', 'Free slot': 'Créneau libre', Free: 'Libre', 'Unknown skater': 'Patineur inconnu',
   'Technical details': 'Détails techniques', Block: 'Bloc', 'activities share this block.': 'activités partagent ce bloc.',
   Assignment: 'Affectation', Subtype: 'Sous-type', Type: 'Type', 'Source status': 'Statut source',
   Participants: 'Participants', Uncertainties: 'Incertitudes', Close: 'Fermer',
