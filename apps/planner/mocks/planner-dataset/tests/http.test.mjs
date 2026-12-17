@@ -320,3 +320,23 @@ test('V-56: the cross-site navigation exception keeps HTTPS host, origin and pro
   assert.equal(await call({ ...nav, Host: 'preview.example.org', Origin: 'https://elsewhere.invalid' }), 403)
   assert.equal(await call({ ...nav, Host: 'preview.example.org', Authorization: 'Bearer ' + code }, '/api/weeks'), 403)
 })
+
+test('V-53: the sign-out path is an optional same-origin path, rendered as a plain value only', async t => {
+  assert.equal(runtimeOptions([], {}, true).signOut, undefined)
+  assert.equal(runtimeOptions([], { PLANNER_SIGN_OUT_PATH: '/outpost.goauthentik.io/sign_out' }, true).signOut,
+    '/outpost.goauthentik.io/sign_out')
+  for (const value of ['//evil.example/x', 'https://evil.example/x', 'relative', '/a"><script>', '/a b', '', '/' + 'x'.repeat(201)])
+    assert.throws(() => runtimeOptions([], { PLANNER_SIGN_OUT_PATH: value }, true), undefined, JSON.stringify(value))
+  async function page(signOut) {
+    const { server, listen } = createSession(signOut === undefined ? {} : { signOut })
+    listen(0)
+    await once(server, 'listening')
+    t.after(() => new Promise(resolve => server.close(resolve)))
+    return (await fetch('http://127.0.0.1:' + server.address().port + '/')).text()
+  }
+  assert.ok((await page('/outpost.goauthentik.io/sign_out')).includes('<meta name="planner-sign-out" content="/outpost.goauthentik.io/sign_out">'))
+  assert.ok((await page()).includes('<meta name="planner-sign-out" content="">'))
+  // Direct callers are filtered too: markup characters never reach the attribute.
+  const filtered = await page('/a"><script>')
+  assert.ok(filtered.includes('<meta name="planner-sign-out" content="/ascript">'))
+})

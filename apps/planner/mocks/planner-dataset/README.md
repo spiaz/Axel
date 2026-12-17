@@ -214,6 +214,7 @@ node apps/planner/mocks/planner-dataset/server.mjs
 | PLANNER_PROXY_IP | Required only for a private interface. Exact private IPv4 address of the proxy as seen on the socket. |
 | PLANNER_PORT | Optional port from 1 to 65535. Omit the positional port when using this variable. |
 | PLANNER_REVIEW_WEEK | Optional week code for the second-sheet reconciliation warning, for example SYN-B. |
+| PLANNER_SIGN_OUT_PATH | Optional same-origin path that the sign-out button navigates to after clearing the session, for example `/outpost.goauthentik.io/sign_out`. Unset locally: the button returns to the code form. Must start with one `/` and contain only letters, digits, `.`, `_`, `~`, `-` and `/`. |
 
 Terminate TLS at a dedicated proxy hostname. Restrict access to authorised
 users at the proxy. Preserve the external Host including any nonstandard
@@ -256,6 +257,13 @@ backup recovery and the unofficial banner through the actual proxy.
   to the form. Network or server errors keep it. Without `sessionStorage` the
   code stays in memory until the page closes. It is never stored in
   `localStorage`, a cookie or the URL.
+- The header sign-out button clears the code from memory and `sessionStorage`.
+  If there are unsaved changes, it asks first. Cancelling keeps the session.
+  Confirming does not save them: they stay in server memory until the server
+  stops. The button never sends changes. With `PLANNER_SIGN_OUT_PATH` set, the
+  page then navigates to that path. The application does not depend on the
+  identity provider. Changes to the identity provider's own sign-out flows
+  are outside this application.
 - `GET /api/resources` returns only the ordered resource IDs and names,
   including unused resources. It uses the same authentication as the weeks.
 - `GET /api/weeks` returns the week index only: season, timezone, and for each

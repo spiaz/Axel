@@ -9,6 +9,9 @@ const message = form.querySelector('p')
 const main = document.querySelector('main')
 const dialog = document.querySelector('dialog')
 const status = document.querySelector('#status')
+const logout = document.querySelector('#logout')
+// Optional same-origin sign-out path, set by the server only when the deployment configures one.
+const signOutMeta = document.querySelector('meta[name="planner-sign-out"]')
 
 let secret = null
 let index = null
@@ -94,6 +97,7 @@ function localise(lang) {
   form.querySelector('h1').textContent = t('Planner preview')
   form.querySelector('#prompt').textContent = t('Temporary access code from the server terminal')
   form.querySelector('button').textContent = t('Open schedule')
+  if (logout) logout.textContent = t('Sign out')
   for (const code of ['fr', 'en'])
     document.querySelector('#' + code).setAttribute('aria-pressed', String(lang === code))
   if (message.textContent) message.textContent = t('Unable to open schedule. Check the server and access code.')
@@ -155,6 +159,7 @@ async function start(code) {
   current = null
   weeks.clear()
   remember(code)
+  if (logout) logout.hidden = false
   await navigate(index.weeks[0].code, 0)
   return 'ok'
 }
@@ -174,7 +179,20 @@ function expire(reason) {
   dialog.close()
   status.textContent = ''
   message.textContent = reason
+  if (logout) logout.hidden = true
 }
+
+// Ends the session in this tab. Unsaved edits are neither saved nor discarded: they stay in
+// server memory until the server stops. Without a configured destination the form is shown again.
+function signOut() {
+  const unsaved = current && (editor.dirty || editor.draft || editor.busy)
+  if (unsaved && !globalThis.confirm?.(t('Unsaved changes are not saved. They remain in server memory until it stops. Sign out anyway?'))) return
+  const destination = signOutMeta?.getAttribute('content') ?? ''
+  expire(t('Signed out.'))
+  if (destination) globalThis.location.assign(destination)
+}
+
+logout?.addEventListener('click', signOut)
 
 form.addEventListener('submit', async event => {
   event.preventDefault()

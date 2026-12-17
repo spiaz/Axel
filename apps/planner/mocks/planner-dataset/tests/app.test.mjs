@@ -16,6 +16,7 @@ class Node {
   replaceChildren(...nodes) { this.children = nodes }
   addEventListener(event, handler) { this.listeners[event] = handler; if (event !== 'close') this[event] = handler }
   setAttribute(key, value) { this[key] = value }
+  getAttribute(key) { return this[key] ?? null }
   showModal() { this.open = true }
   removeEventListener(event) { delete this.listeners[event] }
   close() { this.open = false; this.listeners.close?.() }
@@ -46,10 +47,14 @@ function setup(t, stored = null) {
   const form = new Node(), input = new Node(), message = new Node(), main = new Node()
   const dialog = new Node(), status = new Node()
   const en = new Node(), fr = new Node(), source = new Node()
+  const logout = new Node(), meta = new Node()
+  logout.hidden = true
+  meta.setAttribute('content', '')
   source.textContent = 'Synthetic data · Read only'
   const fields = { input, p: message, h1: new Node(), '#prompt': new Node(), button: new Node() }
   form.querySelector = selector => fields[selector]
-  const byQuery = { '#demo': new Node(), form, main, dialog, '#status': status, '#fr': fr, '#en': en, '#source': source }
+  const byQuery = { '#demo': new Node(), form, main, dialog, '#status': status, '#fr': fr, '#en': en, '#source': source,
+    '#logout': logout, 'meta[name="planner-sign-out"]': meta }
   globalThis.document = {
     documentElement: {},
     querySelector: selector => byQuery[selector] ?? null,
@@ -76,7 +81,7 @@ function setup(t, stored = null) {
     if (!(url in responses)) return new Response('refused', { status: 404 })
     return Response.json(responses[url])
   }
-  return { form, input, message, main, status, policy, en, fr, source, fields, dialog, store }
+  return { form, input, message, main, status, policy, en, fr, source, fields, dialog, store, logout, meta }
 }
 
 async function submit(env, code) {
@@ -322,4 +327,71 @@ test('V-52: without sessionStorage the code stays in memory and the page still w
   find(env, 'Week SYN-B').click()
   await settle()
   assert.ok(titleOf(env).endsWith('Seasonal week SYN-B'))
+})
+
+test('V-53: the sign-out button is hidden without a session and visible in every view with one', async t => {
+  const env = await open(t)
+  assert.equal(env.logout.hidden, true)
+  await submit(env, 'code-o')
+  assert.equal(env.logout.hidden, false)
+  assert.equal(env.logout.textContent, 'Sign out')
+  find(env, 'Week SYN-B').click()
+  await settle()
+  assert.equal(env.logout.hidden, false)
+})
+
+test('V-53: local sign-out forgets the code, shows the form and calls no endpoint', async t => {
+  const calls = []
+  globalThis.location = { assign: url => calls.push(url) }
+  t.after(() => { delete globalThis.location })
+  const env = await open(t)
+  await submit(env, 'code-l')
+  env.logout.click()
+  assert.equal(env.store.has(KEY), false)
+  assert.equal(env.logout.hidden, true)
+  assert.ok(env.main.children.includes(env.form))
+  assert.equal(env.message.textContent, 'Signed out.')
+  assert.deepEqual(calls, [])
+  await submit(env, 'code-l2')
+  assert.ok(titleOf(env).endsWith('Seasonal week SYN-A'))
+})
+
+test('V-53: unsaved changes ask first; cancelling keeps the session, confirming ends it without saving', async t => {
+  globalThis.window = new Node()
+  t.after(() => { delete globalThis.window })
+  const asked = []
+  let answer = false
+  globalThis.confirm = message => { asked.push(message); return answer }
+  t.after(() => { delete globalThis.confirm })
+  const env = await open(t)
+  const base = globalThis.fetch
+  const sent = []
+  globalThis.fetch = async (url, options) => {
+    sent.push(url)
+    if (url === '/api/weeks') return Response.json({ ...toIndex(model), editable: true, templates: [] })
+    if (url === '/api/weeks/SYN-A') return Response.json({ ...responses[url], dirty: true })
+    return base(url, options)
+  }
+  await submit(env, 'code-d')
+  answer = false
+  env.logout.click()
+  assert.equal(asked.length, 1)
+  assert.equal(env.store.get(KEY), 'code-d')
+  assert.equal(env.logout.hidden, false)
+  answer = true
+  env.logout.click()
+  assert.equal(env.store.has(KEY), false)
+  assert.equal(env.logout.hidden, true)
+  assert.ok(!sent.some(url => url === '/api/save' || url === '/api/edit'), 'sign-out must not send changes')
+})
+
+test('V-53: a configured same-origin sign-out path is the only navigation after sign-out', async t => {
+  const calls = []
+  globalThis.location = { assign: url => calls.push(url) }
+  t.after(() => { delete globalThis.location })
+  const env = await open(t, 'en', null, e => e.meta.setAttribute('content', '/outpost.goauthentik.io/sign_out'))
+  await submit(env, 'code-g')
+  env.logout.click()
+  assert.deepEqual(calls, ['/outpost.goauthentik.io/sign_out'])
+  assert.equal(env.store.has(KEY), false)
 })
