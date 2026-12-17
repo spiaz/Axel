@@ -78,7 +78,7 @@ const fr = {
   Participants: 'Participants', Uncertainties: 'Incertitudes', Close: 'Fermer',
   'Block windows do not confirm individual durations.': 'Les plages des blocs ne confirment pas les durées individuelles.',
   'Individual duration is not confirmed.': 'Durée individuelle non confirmée.',
-  'Group or off-ice': 'Groupe ou hors glace', 'Private lesson': 'Cours privé',
+  'Group lesson': 'Cours collectif', 'Private lesson': 'Cours privé',
   Autonomy: 'Autonomie', Resurfacing: 'Surfaçage', Unspecified: 'Non précisé',
   'Select an activity for details.': 'Sélectionnez une activité pour les détails.',
   'B = block window, A = activity times, B/A = mixed.': 'B = plage du bloc, A = horaires propres, B/A = mixte.',

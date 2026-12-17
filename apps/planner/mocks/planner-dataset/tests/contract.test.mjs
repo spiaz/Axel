@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from '../synthetic.mjs'
-import { normalizeSource, toIndex, toWeekPayload, parseClock, isoWeek, SourceError } from '../contract.js'
+import { normalizeSource, toIndex, toWeekPayload, parseClock, isoWeek, SourceError, TYPE_LABELS } from '../contract.js'
+import { translate } from '../i18n.js'
 
 const clone = () => structuredClone(fixture)
 const run = source => normalizeSource(source)
@@ -387,4 +388,12 @@ test('mixed schedule schema versions reject the whole load', () => {
   const source = clone()
   source.schedules[1].schema_version = 2
   assert.deepEqual(codes(source), ['inconsistent-metadata'])
+})
+
+test('every activity type label has a French translation, and the group type reads as a group lesson', () => {
+  for (const label of Object.values(TYPE_LABELS))
+    assert.notEqual(translate('fr', label), label, `missing French translation for ${label}`)
+  assert.equal(TYPE_LABELS.group_or_off_ice, 'Group lesson')
+  assert.equal(translate('fr', 'Group lesson'), 'Cours collectif')
+  assert.equal(translate('en', 'Group lesson'), 'Group lesson')
 })

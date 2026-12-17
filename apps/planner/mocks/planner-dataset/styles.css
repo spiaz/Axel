@@ -167,7 +167,7 @@ button:disabled{opacity:.55;cursor:default}
 .tile .edit-mark{position:absolute;right:0;bottom:0;font-size:11px}
 
 /* Direct manipulation is enabled only for eligible daily tiles. */
-.movable{cursor:grab;touch-action:none;user-select:none}
+.movable{cursor:grab;user-select:none}
 .movable:active{cursor:grabbing}
 .resize{position:absolute;top:0;bottom:0;width:min(24%,9px);cursor:ew-resize}
 .resize.start{left:0}

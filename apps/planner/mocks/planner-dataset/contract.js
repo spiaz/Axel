@@ -21,7 +21,7 @@ const TIMEZONE = 'Europe/Zurich'
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 export const TYPE_LABELS = {
-  group_or_off_ice: 'Group or off-ice',
+  group_or_off_ice: 'Group lesson',
   cp: 'Private lesson',
   autonomy: 'Autonomy',
   resurface: 'Resurfacing',
