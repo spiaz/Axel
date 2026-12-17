@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fixture } from '../synthetic.mjs'
 import { normalizeSource, toWeekPayload, displayName } from '../contract.js'
-import { cpHeading, participantLabel, participantsSummary } from '../consultation.js'
+import { interval } from '../editor.js'
+import { cpAssociations, cpHeading, cpLabel, participantLabel, participantsSummary } from '../consultation.js'
 import { translate } from '../i18n.js'
 import { openWorking } from '../working.mjs'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
@@ -117,7 +118,7 @@ test('French labels for the new display states, English keys unchanged', () => {
   assert.equal(en('Free'), 'Free')
 })
 
-test('edit payloads carry display names only for the skaters of the current activities', async () => {
+test('edit payloads carry the eligible roster as display names, never family names', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'planner-labels-'))
   try {
     const source = clone()
@@ -127,9 +128,74 @@ test('edit payloads carry display names only for the skaters of the current acti
     writeFileSync(ref, JSON.stringify(source), { mode: 0o600 })
     const work = openWorking(ref)
     const week = work.week(payloadOf(source).week.code)
-    assert.deepEqual(week.skaters, [{ id: 'SKA-1', name: 'Emma D.' }])
-    assert.ok(!JSON.stringify(week).includes('Louise'))
+    // The whole eligible roster is offered for selection, so an unused skater is included.
+    assert.deepEqual(week.skaters, [{ id: 'SKA-1', name: 'Emma D.' }, { id: 'SKA-9', name: 'Louise M.' }])
+    assert.ok(!JSON.stringify(week).includes('Martin'))
+    assert.ok(!JSON.stringify(week).includes('Dupont'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// Fictitious names as the editor receives them: display forms only.
+const roster = () => new Map([['SKA-1', 'Synthetic S.'], ['SKA-9', 'Unused S.']])
+
+function workingFor(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'planner-select-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const ref = join(dir, 'reference.json')
+  writeFileSync(ref, JSON.stringify(clone()), { mode: 0o600 })
+  return { ref, work: openWorking(ref) }
+}
+
+test('CP participants are chosen from the roster by identifier, kept apart from the comment, and saved', t => {
+  const { ref, work } = workingFor(t)
+  const before = new Set(work.week('SYN-A').activities.map(a => a.id))
+  const resource = work.week('SYN-A').resources[0].id
+  const fields = { week: 'SYN-A', day: 2, resource, type: 'cp', span: interval('09:00', '10:00'),
+    coaches: [], groups: [], comment: 'Texte libre', participants: ['SKA-9', 'SKA-1'] }
+  work.apply({ action: 'create', fields })
+  const created = work.week('SYN-A').activities.find(a => !before.has(a.id))
+  assert.deepEqual(created.participants, { state: 'listed', items: [
+    { skaterId: 'SKA-9', status: 'listed' }, { skaterId: 'SKA-1', status: 'listed' }] })
+  assert.equal(created.comment, 'Texte libre')
+  assert.equal(cpLabel(created, roster(), fr), 'Unused S., Synthetic S.')
+
+  // Refusals leave the working state unchanged.
+  const dirty = work.dirty
+  for (const participants of [['SKA-MISSING'], ['SKA-1', 'SKA-1']]) {
+    assert.throws(() => work.apply({ action: 'update', id: created.id, fields: { ...fields, participants } }))
+  }
+  assert.throws(() => work.apply({ action: 'create', fields: { ...fields, type: 'group_or_off_ice' } }))
+  assert.equal(work.dirty, dirty)
+
+  // An update keeps the status of a participant still selected, and removes the others.
+  work.apply({ action: 'update', id: created.id, fields: { ...fields, participants: ['SKA-1'] } })
+  const updated = work.week('SYN-A').activities.find(a => a.id === created.id)
+  assert.deepEqual(updated.participants.items, [{ skaterId: 'SKA-1', status: 'listed' }])
+  assert.equal(updated.comment, 'Texte libre')
+
+  // An empty selection means no identified participant, shown as "?" and never as a free slot.
+  work.apply({ action: 'update', id: created.id, fields: { ...fields, participants: [] } })
+  const cleared = work.week('SYN-A').activities.find(a => a.id === created.id)
+  assert.equal(cleared.participants.state, 'none')
+  assert.equal(cpLabel(cleared, roster(), fr), '« Texte libre »')
+
+  // Saved selections survive reopening, and the comment stays as typed.
+  work.apply({ action: 'update', id: created.id, fields: { ...fields, participants: ['SKA-9'] } })
+  work.save()
+  const reopened = openWorking(ref).week('SYN-A').activities.find(a => a.id === created.id)
+  assert.deepEqual(reopened.participants.items, [{ skaterId: 'SKA-9', status: 'listed' }])
+  assert.equal(reopened.comment, 'Texte libre')
+})
+
+test('detailed aggregate lines pair each private lesson coach with its own participant', () => {
+  const coachNames = new Map([['COA-1', 'Noémie'], ['COA-2', 'Bade']])
+  const members = [
+    { type: 'cp', coaches: { ids: ['COA-1'] }, participants: { state: 'listed', items: [{ skaterId: 'SKA-1', status: 'listed' }] }, comment: '' },
+    { type: 'cp', coaches: { ids: ['COA-2'] }, participants: { state: 'none', items: [] }, comment: 'Texte libre' },
+    { type: 'group_or_off_ice', coaches: { ids: ['COA-1'] }, participants: { state: 'absent', items: [] }, comment: '' }
+  ]
+  const lines = cpAssociations(members, a => coachNames.get(a.coaches.ids[0]), roster(), fr)
+  assert.deepEqual(lines, ['Noémie : Synthetic S.', 'Bade : « Texte libre »'])
 })

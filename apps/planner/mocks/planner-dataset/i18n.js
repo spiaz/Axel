@@ -73,6 +73,8 @@ const fr = {
   'Not provided': 'Non renseigné', Unknown: 'Inconnu', 'None assigned': 'Aucune affectation',
   'Invalid in source': 'Invalide dans la source', Unresolved: 'Non résolu',
   'None recorded': 'Aucun', 'Free slot': 'Créneau libre', Free: 'Libre', 'Unknown skater': 'Patineur inconnu',
+  'Search a skater': 'Rechercher un patineur',
+  'Unidentified entries of this activity are replaced by the selection.': 'Les entrées non identifiées de cette activité seront remplacées par la sélection.',
   'Technical details': 'Détails techniques', Block: 'Bloc', 'activities share this block.': 'activités partagent ce bloc.',
   Assignment: 'Affectation', Subtype: 'Sous-type', Type: 'Type', 'Source status': 'Statut source',
   Participants: 'Participants', Uncertainties: 'Incertitudes', Close: 'Fermer',

@@ -1,7 +1,7 @@
 import { gestures } from './gestures.js'
 import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
-import { choices, cpHeading, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
+import { choices, cpAssociations, cpHeading, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
 import { project, tracks } from './adapter.js'
 import { printSheet, sheetModel } from './print.js'
 
@@ -187,7 +187,7 @@ export function visualTiles(items) {
   return [...tiles.values()]
 }
 
-function aggregateContent(tile, members, groups, coaches, skaters, short) {
+function aggregateContent(tile, members, groups, coaches, skaters, short, detailed) {
   const { span, block } = members[0]
   const unique = values => [...new Set(values)].join(', ')
   const assigned = (key, refs) => {
@@ -218,6 +218,12 @@ function aggregateContent(tile, members, groups, coaches, skaters, short) {
     tile.className += ' aggregate'
     tile.append(element('span', (marker ? marker + ' · ' : '') + range(span)),
       element('b', badge), element('b', summary), element('span', t('Coaches') + ': ' + (coachNames || '—')))
+    // Detailed mode only, two lines at most to keep the row height; the tooltip lists all.
+    if (detailed) {
+      const lines = cpAssociations(members, a => stateText(a.coaches, coaches), skaters, t)
+      for (const line of lines.slice(0, 2)) tile.append(element('span', line, 'assoc'))
+      if (lines.length > 2) tile.append(element('span', '+' + (lines.length - 2)))
+    }
   }
 }
 
@@ -346,7 +352,7 @@ function activityButton(ctx, members, weekly = false) {
     (first.block.alternate ? ' alternate' : '')
   const tile = button('', () => open(members), css)
   const short = !weekly && (first.span.end - first.span.start) * options.zoom < 100
-  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short)
+  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short, !weekly && !short)
   else singleContent(tile, first, lists.groups, lists.coaches, lists.skaters, short)
   if (options.view !== 'resources') {
     tile.title = resource + ' · ' + tile.title

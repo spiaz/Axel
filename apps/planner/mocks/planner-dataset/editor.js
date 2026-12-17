@@ -1,6 +1,6 @@
 import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
-import { participantLabel, participantsSummary } from './consultation.js'
+import { foldText, participantLabel, participantsSummary } from './consultation.js'
 
 // Display names of the skaters in the week payload; identifiers stay the keys.
 const skaterNames = bundle => new Map((bundle.skaters ?? []).map(s => [s.id, s.name]))
@@ -98,9 +98,13 @@ export function openForm(dialog, state, action, item) {
   select('resource', 'Resources', resources.map(r => [r.id, r.name]), item?.resource ?? '')
   const types = Object.entries(TYPE_LABELS).map(([id, name]) => [id, t(name)])
   if (item && !Object.hasOwn(TYPE_LABELS, item.type)) types.push([item.type, item.type])
-  select('type', 'Type', types, item?.type ?? '')
+  const typeInput = select('type', 'Type', types, item?.type ?? '')
   const coaches = multiple('coaches', 'Coaches', bundle.coaches)
   const groups = multiple('groups', 'Groups', bundle.groups)
+  const participants = participantPicker(bundle.skaters ?? [], item)
+  const syncParticipants = () => participants.box.hidden = typeInput.value !== 'cp'
+  syncParticipants()
+  typeInput.addEventListener('change', syncParticipants)
   if (action === 'duplicate' && item.participants.items.length)
     form.append(node('p', t('Participant references will be copied as unconfirmed.')))
   const comment = node('textarea')
@@ -108,13 +112,48 @@ export function openForm(dialog, state, action, item) {
   comment.maxLength = 2000
   field('comment', 'Planning comment', comment)
 
+  // Duplicates keep their copied references as unconfirmed, so only create and update send participants.
   finish(dialog, state, form, () => {
     const span = interval(fields.start.value, fields.end.value, allowUnknown)
-    return { action, id: item?.id, fields: {
+    const values = {
       week: week.value, day: Number(days.value), resource: fields.resource.value,
       type: fields.type.value, span, coaches: coaches(), groups: groups(), comment: comment.value
-    } }
+    }
+    if (action !== 'duplicate' && typeInput.value === 'cp') values.participants = participants.read()
+    return { action, id: item?.id, fields: values }
   }, week)
+
+  // Searchable roster of the reference. Only identifiers are submitted; names are display labels.
+  function participantPicker(roster, current) {
+    const items = current?.participants.items ?? []
+    const assigned = items.filter(p => p.skaterId !== null).map(p => p.skaterId)
+    const names = new Map(roster.map(s => [s.id, s.name]))
+    for (const id of assigned) if (!names.has(id)) names.set(id, t('Unknown skater'))
+    const box = node('fieldset')
+    box.append(node('legend', t('Participants')))
+    const search = node('input')
+    search.type = 'search'
+    search.placeholder = t('Search a skater')
+    search.setAttribute('aria-label', t('Search a skater'))
+    box.append(search)
+    const rows = [...names].map(([id, name]) => {
+      const label = node('label')
+      const input = node('input')
+      input.type = 'checkbox'
+      input.value = id
+      input.checked = assigned.includes(id)
+      label.append(input, node('span', name))
+      box.append(label)
+      return { label, input, folded: foldText(name) }
+    })
+    search.addEventListener('input', () => {
+      const query = foldText(search.value)
+      for (const row of rows) row.label.hidden = !row.folded.includes(query)
+    })
+    if (items.some(p => p.skaterId === null)) box.append(node('p', t('Unidentified entries of this activity are replaced by the selection.')))
+    form.append(box)
+    return { box, read: () => rows.filter(row => row.input.checked).map(row => row.input.value) }
+  }
 }
 
 function finish(dialog, state, form, command, focus, submitLabel = 'Apply') {

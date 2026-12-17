@@ -457,11 +457,24 @@ Private lesson (CP) headings name their participants: `CP · Emma D.`, `CP · Em
 `CP · Libre` for an explicit free slot, or `CP · ?` when no participant is recorded.
 A single word or an existing `Prénom N.` label is kept as it is.
 
-- The week payload carries `skaters` for the skaters used in that week only, as
+- The read-only week payload carries `skaters` for the skaters used in that week only, as
   `{ id, name }`. `name` is the display form `Prénom N.`, computed on the server, so
   the family name is never transmitted. Identifiers are the keys; labels are never used
   as identifiers, and homonyms stay distinct by identifier.
-- Edit payloads carry the same display names, limited to the current activities.
+- Edit payloads carry the whole eligible roster as display names, so that a private
+  lesson can be given participants that no activity of the week uses yet. Only the
+  display form reaches the browser, and only in edit sessions.
+- In the activity form of a private lesson (CP), a searchable roster (accent-insensitive)
+  lets the planner tick one or more skaters. Only identifiers are submitted. Unticking a
+  skater removes the assignment; an empty selection means no identified participant. The
+  selection replaces unidentified entries of that activity. Duplicates keep their copied
+  references as unconfirmed, and the form does not change them.
+- The server checks every identifier against the reference, refuses duplicates, and
+  accepts participants only for CP activities. A participant still selected keeps its
+  status. The planning comment is stored separately and is never changed by the selection.
+- Detailed aggregated tiles list up to two "coach : participant" lines for their private
+  lessons, so each participant stays with its own coach. Compact and short tiles do not
+  show them; the tooltip lists every activity.
 - Status is shown in detail panels. An uncertain participant (ambiguous or unconfirmed)
   keeps a trailing `?`.
 - When no participant is associated, a CP heading shows the planning comment in

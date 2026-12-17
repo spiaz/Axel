@@ -341,7 +341,7 @@ export function openWorking(referencePath) {
     } else {
       check(['create', 'update', 'duplicate'].includes(action) && !current?.cancelled)
       check(fields && Object.keys(fields).every(k =>
-        ['week', 'day', 'resource', 'type', 'span', 'coaches', 'groups', 'comment'].includes(k)))
+        ['week', 'day', 'resource', 'type', 'span', 'coaches', 'groups', 'comment', 'participants'].includes(k)))
       if (fields.span !== null) check(Object.keys(fields.span).every(k => ['start', 'end'].includes(k)))
       row = action === 'update' ? { ...current } : {
         id: randomUUID(), origin: null, cancelled: false, explicit: true
@@ -349,9 +349,22 @@ export function openWorking(referencePath) {
       if (action === 'duplicate') {
         row.copiedParticipants = materialize(current).participants.items.map(p => p.skaterId)
       }
+      // Private-lesson participants are chosen from the reference roster. Identifiers are
+      // checked; statuses of participants already retained are kept, unidentified entries
+      // are replaced, and comments are never touched.
+      if (fields.participants !== undefined) {
+        const ids = fields.participants
+        check(action !== 'duplicate' && fields.type === 'cp' && Array.isArray(ids))
+        check(new Set(ids).size === ids.length && ids.every(id => typeof id === 'string' && refs.skaters.has(id)))
+        const before = action === 'update' ? materialize(current).participants.items : []
+        row.participantItems = ids.map(skaterId =>
+          before.find(p => p.skaterId === skaterId) ?? { skaterId, status: 'listed' })
+      }
       if (action !== 'update') check(!rows.has(row.id))
       else if (current.fields.span?.start !== fields.span?.start || current.fields.span?.end !== fields.span?.end) row.explicit = true
-      row.fields = structuredClone(fields)
+      // Participants are stored once, as participantItems, never inside the editable fields.
+      const { participants: _participants, ...stored } = fields
+      row.fields = structuredClone(stored)
     }
     return commit([row])
   }
@@ -362,10 +375,10 @@ export function openWorking(referencePath) {
     const activities = [...rows.values()].filter(r => !r.replacedBy && r.fields.week === code).map(materialize)
     const { blocks, ...meta } = base.week
     const resources = [...new Set(activities.map(a => a.resource))].map(id => refs.resources.get(id))
-    // Only skaters assigned to the current activities; edits may add or remove them.
-    const skaters = new Set(activities.flatMap(a => a.participants.items.map(p => p.skaterId)).filter(Boolean))
+    // The editor needs the whole eligible roster to choose participants; names are display forms only.
     return { ...base, week: meta, activities, dirty, resources,
-      coaches: [...refs.coaches.values()], groups: [...refs.groups.values()], skaters: skaterList(refs.skaters, skaters) }
+      coaches: [...refs.coaches.values()], groups: [...refs.groups.values()],
+      skaters: skaterList(refs.skaters, new Set(refs.skaters.keys())) }
   }
 
   function save() {
