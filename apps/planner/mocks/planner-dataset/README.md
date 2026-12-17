@@ -421,6 +421,36 @@ Use the individual daily detail actions for business operations.
   the UUID. The second gets a new UUID and a splitFrom link. Both keep
   the original source reference, when present. No continuity is required.
 
+## Printable weekly sheet
+
+The **Print or save as PDF** button in the week header opens the browser print dialog
+with a weekly sheet. It follows the view (resources, coaches or groups) and the filters
+on screen, and always covers the whole week. Choose A4 landscape and "Save as PDF".
+
+- Shows the recorded seasonal week code, the season, the Monday start and the end
+  (start plus six days), and the timezone. The ISO week is not used as a label.
+- States the real status: "Draft" for working drafts, "Imported source, not a draft"
+  otherwise. Unsaved changes are flagged.
+- Cancelled activities are not printed. Alternatives are marked "not confirmed".
+  CP activities are labelled CP. Times use the 24-hour format.
+- Individual participants are never printed, and the sheet requests no new data.
+- One table per resource, coach or group. Its title and day headers repeat on every
+  page. Rows may break across pages, entries do not, so pages are not left mostly empty.
+- Activities with the same time, label and resource merge into one box that lists each
+  activity's groups and coaches. Different times never merge, and each assignment line
+  keeps its groups together with its coaches.
+- Group lessons carry no label. Missing assignments are stated; not-applicable
+  dimensions are omitted.
+- Page margins are 10 mm on the top, left and right, and 14 mm at the bottom, which
+  holds the native footer: the unofficial-demonstrator mention on the left and the page
+  number on the right. In Chrome, choose "Marges par défaut" (default margins) in the
+  print dialog, or the @page margins are replaced by the dialog's setting. The mention
+  is also printed in the body, on the first page, for browsers without margin boxes.
+- Entry text (times, labels, assignments) is 6.75 pt, with bold times. Titles, headers
+  and legends keep 9 pt or more. Pagination and repeated header rows come from the
+  browser's print engine, so output varies slightly between browsers. The sheet is a
+  list per day and lane, not a pixel timeline.
+
 ## Working file compatibility
 
 The server reads versions 1, 2 and 3. Version 1 stores the initial snapshot

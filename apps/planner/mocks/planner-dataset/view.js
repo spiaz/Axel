@@ -3,6 +3,7 @@ import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
 import { choices, filterItems, lanesFor, preferences, resourceStyles } from './consultation.js'
 import { project, tracks } from './adapter.js'
+import { printSheet, sheetModel } from './print.js'
 
 // The preview has a single active language, set on each full render.
 let language = 'fr'
@@ -476,6 +477,10 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone),
     element('div', '', 'push'))
   if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
+  bar.append(button(t('Print or save as PDF'), () => printSheet(document, document.getElementById('print-sheet'),
+    sheetModel({ week, season: bundle.season, timezone: bundle.timezone, all, options, lists: ctx.lists, resources,
+      dirty: Boolean(state.editor?.dirty), locale: language === 'fr' ? 'fr-CH' : 'en-GB', printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB',
+        { timeZone: bundle.timezone }) }, t, day => dayLabel(week, day)), t)))
   if (index.weeks.length > 2) {
     const select = element('select')
     select.setAttribute('aria-label', t('Week'))
