@@ -69,6 +69,29 @@ export function foldText(value) {
   return String(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr')
 }
 
+// Roster search. Matches start from the first letter. Rank 0: the start of the
+// given name (the first word); rank 1: the start of any word, hyphens included;
+// rank 2: any inner part of the label. Each rank is sorted alphabetically.
+// Display names keep their accents and case; only the comparison is folded.
+export function searchRoster(roster, query) {
+  const needle = foldText(query).trim()
+  if (!needle) return []
+  const counts = new Map()
+  for (const entry of roster) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1)
+  const ranked = []
+  for (const entry of roster) {
+    const folded = foldText(entry.name)
+    const words = folded.split(/[\s-]+/)
+    let rank = null
+    if (words[0].startsWith(needle)) rank = 0
+    else if (words.some(word => word.startsWith(needle))) rank = 1
+    else if (folded.includes(needle)) rank = 2
+    if (rank !== null) ranked.push({ id: entry.id, name: entry.name, rank, homonym: counts.get(entry.name) > 1 })
+  }
+  return ranked.sort((a, b) => a.rank - b.rank ||
+    a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
 // Optional leading IDs. The rest follow the complete source catalogue order.
 const preferredOrder = []
 export function orderResources(resources) {

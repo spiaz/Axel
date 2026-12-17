@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import { fixture } from '../synthetic.mjs'
 import { normalizeSource, toWeekPayload, displayName } from '../contract.js'
 import { interval } from '../editor.js'
-import { cpAssociations, cpHeading, cpLabel, participantLabel, participantsSummary } from '../consultation.js'
+import { cpAssociations, cpHeading, cpLabel, participantLabel, participantsSummary, searchRoster } from '../consultation.js'
+import { openForm } from '../editor.js'
+import { project } from '../adapter.js'
 import { translate } from '../i18n.js'
 import { openWorking } from '../working.mjs'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
@@ -198,4 +200,96 @@ test('detailed aggregate lines pair each private lesson coach with its own parti
   ]
   const lines = cpAssociations(members, a => coachNames.get(a.coaches.ids[0]), roster(), fr)
   assert.deepEqual(lines, ['Noémie : Synthetic S.', 'Bade : « Texte libre »'])
+})
+
+// Fictitious roster, display forms only.
+const picker = [
+  { id: 'SKA-10', name: 'Léa D.' }, { id: 'SKA-11', name: 'Léna M.' }, { id: 'SKA-12', name: 'Léo B.' },
+  { id: 'SKA-13', name: 'Emma D.' }, { id: 'SKA-14', name: 'Émilie R.' }, { id: 'SKA-15', name: 'Anne-Sophie B.' },
+  { id: 'SKA-16', name: 'Sophie M.' }, { id: 'SKA-17', name: 'Louise M.' }
+]
+const found = (query, list = picker) => searchRoster(list, query).map(entry => entry.name)
+
+test('roster search starts from the first letter and ranks given-name starts first', () => {
+  assert.deepEqual(found('le'), ['Léa D.', 'Léna M.', 'Léo B.'])
+  assert.deepEqual(found('EM'), ['Émilie R.', 'Emma D.'])
+  assert.deepEqual(found('anne'), ['Anne-Sophie B.'])
+  assert.deepEqual(found('e'), found('e'), 'stable order')
+  // A given name starting with the query comes before a word inside a compound name.
+  assert.deepEqual(found('sophie'), ['Sophie M.', 'Anne-Sophie B.'])
+  assert.deepEqual(found('   '), [])
+  assert.deepEqual(found(''), [])
+})
+
+test('roster search ignores case and accents, and keeps accents in the names shown', () => {
+  assert.deepEqual(found('emilie'), ['Émilie R.'])
+  assert.deepEqual(found('LÉ'), ['Léa D.', 'Léna M.', 'Léo B.'])
+  assert.equal(searchRoster(picker, 'emilie')[0].name, 'Émilie R.')
+})
+
+test('homonyms are told apart by their technical identifiers', () => {
+  const twins = [{ id: 'SKA-20', name: 'Emma D.' }, { id: 'SKA-21', name: 'Emma D.' }, { id: 'SKA-22', name: 'Louise M.' }]
+  const results = searchRoster(twins, 'emma')
+  assert.deepEqual(results.map(r => r.id), ['SKA-20', 'SKA-21'])
+  assert.ok(results.every(r => r.homonym === true))
+  assert.equal(searchRoster(twins, 'louise')[0].homonym, false)
+})
+
+// Minimal element double, as used by the other preview tests.
+class FormNode {
+  get options() { return this.children }
+  showModal() { this.open = true }
+  close() { this.open = false }
+  focus() {}
+  children = []
+  append(...nodes) { this.children.push(...nodes) }
+  replaceChildren(...nodes) { this.children = nodes }
+  setAttribute(key, value) { this[key] = value }
+  addEventListener(event, handler) { this[event] = handler }
+  nodes() { return [this, ...this.children.flatMap(child => child.nodes())] }
+}
+
+test('the picker filters as you type, keeps selections across searches and removes them one by one', t => {
+  globalThis.document = { createElement: tag => Object.assign(new FormNode(), { tag }) }
+  t.after(() => { delete globalThis.document })
+  const source = clone()
+  source.reference.skaters.push(...picker.map(entry => ({ id: entry.id, label: entry.name })))
+  const bundle = payloadOf(source)
+  bundle.skaters = picker
+  const cp = project(bundle).find(a => a.type === 'cp')
+  const dialog = new FormNode()
+  const state = { index: { weeks: [{ code: bundle.week.code, dateStart: bundle.week.dateStart }] }, bundle,
+    resources: bundle.resources, language: 'en', day: 0, editor: { dirty: false } }
+  openForm(dialog, state, 'update', cp)
+  const search = dialog.nodes().find(n => n.type === 'search')
+  const chosen = () => dialog.nodes().filter(n => n.className === 'roster-chosen').flatMap(n => n.children).map(n => n.textContent)
+  const results = () => dialog.nodes().filter(n => n.className === 'roster-results').flatMap(n => n.children)
+  const pressed = name => results().find(n => n.textContent === name)?.['aria-pressed']
+
+  search.value = 'e'
+  search.input()
+  assert.ok(results().some(n => n.textContent === 'Léa D.'), 'a first letter already filters')
+  search.value = 'em'
+  search.input()
+  assert.deepEqual(results().map(n => n.textContent), ['Émilie R.', 'Emma D.'])
+  results().find(n => n.textContent === 'Emma D.').click()
+  assert.equal(pressed('Emma D.'), 'true')
+  search.value = 'le'
+  search.input()
+  results().find(n => n.textContent === 'Léa D.').click()
+  search.value = 'anne'
+  search.input()
+  // The participant already assigned to this activity stays selected, shown as unknown since it is not in this roster.
+  assert.deepEqual(chosen().map(text => text.replace(/ ×$/, '')), ['Unknown skater', 'Emma D.', 'Léa D.'],
+    'selections survive new searches')
+  // Enter adds the first result of the current search without submitting the form.
+  search.value = 'louise'
+  search.keydown({ key: 'Enter', preventDefault() {} })
+  assert.ok(chosen().some(text => text.startsWith('Louise M.')))
+  // One chip removes one participant only.
+  const removeEmma = dialog.nodes().filter(n => n.className === 'roster-chosen').flatMap(n => n.children)
+    .find(n => n.textContent.startsWith('Emma D.'))
+  removeEmma.click()
+  assert.deepEqual(chosen().map(text => text.replace(/ ×$/, '')).sort(), ['Léa D.', 'Louise M.', 'Unknown skater'].sort())
+  assert.equal(pressed('Emma D.'), undefined, 'a removed participant is no longer among the results')
 })

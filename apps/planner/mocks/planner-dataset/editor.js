@@ -1,6 +1,9 @@
 import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
-import { foldText, participantLabel, participantsSummary } from './consultation.js'
+import { participantLabel, participantsSummary, searchRoster } from './consultation.js'
+
+// Results shown at once in the roster picker; the status line asks to refine beyond this.
+const RESULT_LIMIT = 40
 
 // Display names of the skaters in the week payload; identifiers stay the keys.
 const skaterNames = bundle => new Map((bundle.skaters ?? []).map(s => [s.id, s.name]))
@@ -123,36 +126,71 @@ export function openForm(dialog, state, action, item) {
     return { action, id: item?.id, fields: values }
   }, week)
 
-  // Searchable roster of the reference. Only identifiers are submitted; names are display labels.
+  // Roster picker. The search is dynamic and accent-insensitive; the selection lives
+  // in memory, so it survives every change of search. Only identifiers are submitted.
+  // Homonyms are told apart by their identifiers.
   function participantPicker(roster, current) {
     const items = current?.participants.items ?? []
-    const assigned = items.filter(p => p.skaterId !== null).map(p => p.skaterId)
     const names = new Map(roster.map(s => [s.id, s.name]))
-    for (const id of assigned) if (!names.has(id)) names.set(id, t('Unknown skater'))
+    const selected = new Map()
+    for (const p of items) {
+      if (p.skaterId === null || selected.has(p.skaterId)) continue
+      selected.set(p.skaterId, names.get(p.skaterId) ?? t('Unknown skater'))
+    }
+    const counts = new Map()
+    for (const s of roster) counts.set(s.name, (counts.get(s.name) ?? 0) + 1)
+    const withId = (name, id) => counts.get(name) > 1 ? name + ' · ' + id : name
+
     const box = node('fieldset')
     box.append(node('legend', t('Participants')))
     const search = node('input')
     search.type = 'search'
+    search.value = ''
+    search.autocomplete = 'off'
     search.placeholder = t('Search a skater')
     search.setAttribute('aria-label', t('Search a skater'))
-    box.append(search)
-    const rows = [...names].map(([id, name]) => {
-      const label = node('label')
-      const input = node('input')
-      input.type = 'checkbox'
-      input.value = id
-      input.checked = assigned.includes(id)
-      label.append(input, node('span', name))
-      box.append(label)
-      return { label, input, folded: foldText(name) }
-    })
-    search.addEventListener('input', () => {
-      const query = foldText(search.value)
-      for (const row of rows) row.label.hidden = !row.folded.includes(query)
-    })
+    const status = node('p')
+    status.setAttribute('role', 'status')
+    const chosen = node('div')
+    chosen.className = 'roster-chosen'
+    const results = node('div')
+    results.className = 'roster-results'
+    box.append(search, status, chosen, results)
     if (items.some(p => p.skaterId === null)) box.append(node('p', t('Unidentified entries of this activity are replaced by the selection.')))
+
+    const toggle = (id, name) => selected.has(id) ? selected.delete(id) : selected.set(id, name)
+    function draw() {
+      const query = search.value
+      const matches = searchRoster(roster, query)
+      chosen.replaceChildren(...[...selected].map(([id, name]) => {
+        const remove = node('button', withId(name, id) + ' ×')
+        remove.type = 'button'
+        remove.setAttribute('aria-label', t('Remove') + ' ' + withId(name, id))
+        remove.addEventListener('click', () => { selected.delete(id); draw() })
+        return remove
+      }))
+      results.replaceChildren(...matches.slice(0, RESULT_LIMIT).map(entry => {
+        const option = node('button', withId(entry.name, entry.id))
+        option.type = 'button'
+        option.setAttribute('aria-pressed', String(selected.has(entry.id)))
+        option.addEventListener('click', () => { toggle(entry.id, entry.name); draw() })
+        return option
+      }))
+      status.textContent = !query.trim() ? t('Type a name to find a skater.')
+        : matches.length + ' ' + t('results') + (matches.length > RESULT_LIMIT ? ' · ' + t('Refine the search') : '')
+    }
+    search.addEventListener('input', draw)
+    // Enter adds the first result without submitting the form.
+    search.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      const first = searchRoster(roster, search.value)[0]
+      if (first && !selected.has(first.id)) selected.set(first.id, first.name)
+      draw()
+    })
+    draw()
     form.append(box)
-    return { box, read: () => rows.filter(row => row.input.checked).map(row => row.input.value) }
+    return { box, read: () => [...selected.keys()] }
   }
 }
 

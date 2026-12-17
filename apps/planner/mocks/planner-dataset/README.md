@@ -464,9 +464,13 @@ A single word or an existing `Prénom N.` label is kept as it is.
 - Edit payloads carry the whole eligible roster as display names, so that a private
   lesson can be given participants that no activity of the week uses yet. Only the
   display form reaches the browser, and only in edit sessions.
-- In the activity form of a private lesson (CP), a searchable roster (accent-insensitive)
-  lets the planner tick one or more skaters. Only identifiers are submitted. Unticking a
-  skater removes the assignment; an empty selection means no identified participant. The
+- In the activity form of a private lesson (CP), a dynamic search over the eligible roster
+  lets the planner select one or more skaters. The search starts at the first letter and
+  ignores case and accents (Unicode normalisation, no dependency). Results rank a match on
+  the start of the given name first, then the start of any word, then an inner match;
+  each rank is sorted alphabetically. Names keep their accents and case. Selections are
+  kept across searches, each one can be removed, and Enter adds the first result. Homonyms
+  show their identifier. Only identifiers are submitted. Removing every skater means no identified participant. The
   selection replaces unidentified entries of that activity. Duplicates keep their copied
   references as unconfirmed, and the form does not change them.
 - The server checks every identifier against the reference, refuses duplicates, and
