@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { fixture } from '../synthetic.mjs'
 import { normalizeSource, toWeekPayload, displayName } from '../contract.js'
 import { interval } from '../editor.js'
-import { cpAssociations, cpHeading, cpLabel, participantLabel, participantsSummary, searchRoster } from '../consultation.js'
+import { cpAssociations, cpHeading, cpLabel, participantLabel, participantsSummary, resultCount, searchRoster } from '../consultation.js'
+import { assignmentText } from '../view.js'
 import { openForm } from '../editor.js'
 import { project } from '../adapter.js'
 import { translate } from '../i18n.js'
@@ -292,4 +293,39 @@ test('the picker filters as you type, keeps selections across searches and remov
   removeEmma.click()
   assert.deepEqual(chosen().map(text => text.replace(/ ×$/, '')).sort(), ['Léa D.', 'Louise M.', 'Unknown skater'].sort())
   assert.equal(pressed('Emma D.'), undefined, 'a removed participant is no longer among the results')
+})
+
+test('result counts agree in number: none, one, several', () => {
+  assert.equal(resultCount(0, fr), 'Aucun résultat')
+  assert.equal(resultCount(1, fr), '1 résultat')
+  assert.equal(resultCount(2, fr), '2 résultats')
+  assert.equal(resultCount(0, en), 'No result')
+  assert.equal(resultCount(1, en), 'One result')
+  assert.equal(resultCount(2, en), '2 results')
+})
+
+test('single tiles omit a group that is not relevant to a private lesson, without repeating a text', () => {
+  const cp = { type: 'cp', groups: { state: 'none', ids: [] } }
+  assert.equal(assignmentText(cp, 'Aucune affectation', 'Mérovée'), 'Mérovée')
+  assert.equal(assignmentText({ type: 'cp', groups: { state: 'absent', ids: [] } }, 'Non renseigné', 'Mérovée'), 'Mérovée')
+  assert.equal(assignmentText({ type: 'cp', groups: { state: 'listed', ids: ['GRP-1'] } }, 'Comets', 'Mérovée'), 'Comets · Mérovée')
+  // Other types keep their states, and an identical pair is shown once.
+  assert.equal(assignmentText({ type: 'group_or_off_ice', groups: { state: 'none', ids: [] } }, 'Aucune affectation', 'Aucune affectation'), 'Aucune affectation')
+  assert.equal(assignmentText({ type: 'group_or_off_ice', groups: { state: 'absent', ids: [] } }, 'Non renseigné', 'Mérovée'), 'Non renseigné · Mérovée')
+})
+
+test('the participant picker spans the panel, and only its result list scrolls', t => {
+  globalThis.document = { createElement: tag => Object.assign(new FormNode(), { tag }) }
+  t.after(() => { delete globalThis.document })
+  const source = clone()
+  source.reference.skaters.push(...picker.map(entry => ({ id: entry.id, label: entry.name })))
+  const bundle = payloadOf(source)
+  bundle.skaters = picker
+  const cp = project(bundle).find(a => a.type === 'cp')
+  const dialog = new FormNode()
+  openForm(dialog, { index: { weeks: [{ code: bundle.week.code, dateStart: bundle.week.dateStart }] }, bundle,
+    resources: bundle.resources, language: 'en', day: 0, editor: { dirty: false } }, 'update', cp)
+  const box = dialog.nodes().find(n => n.className === 'wide roster')
+  assert.ok(box, 'the picker is a full-width fieldset with the roster class')
+  assert.equal(box.children.find(n => n.type === 'search').tag, 'input')
 })

@@ -75,6 +75,7 @@ const fr = {
   'None recorded': 'Aucun', 'Free slot': 'Créneau libre', Free: 'Libre', 'Unknown skater': 'Patineur inconnu',
   'Search a skater': 'Rechercher un patineur', 'Type a name to find a skater.': 'Saisissez un nom pour trouver un patineur.',
   'Refine the search': 'affinez la recherche', results: 'résultats', Remove: 'Retirer',
+  'No result': 'Aucun résultat', 'One result': '1 résultat',
   'Unidentified entries of this activity are replaced by the selection.': 'Les entrées non identifiées de cette activité seront remplacées par la sélection.',
   'Technical details': 'Détails techniques', Block: 'Bloc', 'activities share this block.': 'activités partagent ce bloc.',
   Assignment: 'Affectation', Subtype: 'Sous-type', Type: 'Type', 'Source status': 'Statut source',

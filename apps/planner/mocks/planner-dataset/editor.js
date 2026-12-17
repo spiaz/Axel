@@ -1,6 +1,6 @@
 import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
-import { participantLabel, participantsSummary, searchRoster } from './consultation.js'
+import { participantLabel, participantsSummary, resultCount, searchRoster } from './consultation.js'
 
 // Results shown at once in the roster picker; the status line asks to refine beyond this.
 const RESULT_LIMIT = 40
@@ -141,7 +141,9 @@ export function openForm(dialog, state, action, item) {
     for (const s of roster) counts.set(s.name, (counts.get(s.name) ?? 0) + 1)
     const withId = (name, id) => counts.get(name) > 1 ? name + ' · ' + id : name
 
+    // Full panel width; only the result list scrolls, so the search field stays in view.
     const box = node('fieldset')
+    box.className = 'wide roster'
     box.append(node('legend', t('Participants')))
     const search = node('input')
     search.type = 'search'
@@ -177,7 +179,7 @@ export function openForm(dialog, state, action, item) {
         return option
       }))
       status.textContent = !query.trim() ? t('Type a name to find a skater.')
-        : matches.length + ' ' + t('results') + (matches.length > RESULT_LIMIT ? ' · ' + t('Refine the search') : '')
+        : resultCount(matches.length, t) + (matches.length > RESULT_LIMIT ? ' · ' + t('Refine the search') : '')
     }
     search.addEventListener('input', draw)
     // Enter adds the first result without submitting the form.

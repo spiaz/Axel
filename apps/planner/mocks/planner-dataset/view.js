@@ -223,8 +223,20 @@ function aggregateContent(tile, members, groups, coaches, skaters, short, detail
       const lines = cpAssociations(members, a => stateText(a.coaches, coaches), skaters, t)
       for (const line of lines.slice(0, 2)) tile.append(element('span', line, 'assoc'))
       if (lines.length > 2) tile.append(element('span', '+' + (lines.length - 2)))
+      // Three base rows (time, badge and summary, coaches) plus the association rows
+      // actually shown. The tile grows to its content; compact and short tiles are unchanged.
+      const rows = 3 + Math.min(lines.length, 2) + (lines.length > 2 ? 1 : 0)
+      tile.style.height = Math.max(68, 10 + 18 * rows) + 'px'
     }
   }
+}
+
+// Assignment line of a single tile. A group is not relevant to a private lesson when
+// none is recorded, so it is left out there; identical texts are shown once. The detail
+// panel keeps every state, and real uncertainty is never hidden.
+export function assignmentText(item, groupNames, coachNames) {
+  const groupRelevant = !(item.type === 'cp' && ['none', 'absent'].includes(item.groups.state))
+  return [...new Set([groupRelevant ? groupNames : null, coachNames].filter(Boolean))].join(' · ')
 }
 
 // Private lessons name their participants in the heading: "CP · Emma D.".
@@ -247,7 +259,7 @@ function singleContent(tile, item, groups, coaches, skaters, short) {
   } else {
     tile.append(element('span', (inherited ? 'B · ' : '') + range(item.span)),
       element('b', (item.uncertainties.length ? '? ' : '') + heading),
-      element('span', groupNames + ' · ' + coachNames))
+      element('span', assignmentText(item, groupNames, coachNames)))
   }
 }
 
@@ -419,10 +431,13 @@ function timeline(ctx) {
         line.style.left = left
         track.append(line)
       }
+      // A track grows only for the tiles that need more height; other tracks keep 74 px.
+      let trackHeight = 74
       for (const { span, members } of row) {
         const tile = activityButton(ctx, members)
         tile.style.left = offset(span.start) + 'px'
         tile.style.width = (offset(span.end) - offset(span.start)) + 'px'
+        trackHeight = Math.max(trackHeight, (parseFloat(tile.style.height) || 0) + 6)
         if (editable) {
           const item = members.length === 1 ? members[0] : members.find(a => a.id === ctx.editor.selected)
           if (item) {
@@ -442,6 +457,7 @@ function timeline(ctx) {
         }
         track.append(tile)
       }
+      if (trackHeight > 74) track.style.height = trackHeight + 'px'
       rows.append(track)
     }
     for (const item of entries.filter(a => !a.span)) rows.append(untimed(ctx, item))

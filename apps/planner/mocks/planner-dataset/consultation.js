@@ -69,6 +69,13 @@ export function foldText(value) {
   return String(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr')
 }
 
+// Result count with correct agreement: 0, 1 or several results.
+export function resultCount(count, t) {
+  if (count === 0) return t('No result')
+  if (count === 1) return t('One result')
+  return count + ' ' + t('results')
+}
+
 // Roster search. Matches start from the first letter. Rank 0: the start of the
 // given name (the first word); rank 1: the start of any word, hyphens included;
 // rank 2: any inner part of the label. Each rank is sorted alphabetically.

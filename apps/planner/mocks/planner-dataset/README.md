@@ -478,7 +478,11 @@ A single word or an existing `Prénom N.` label is kept as it is.
   status. The planning comment is stored separately and is never changed by the selection.
 - Detailed aggregated tiles list up to two "coach : participant" lines for their private
   lessons, so each participant stays with its own coach. Compact and short tiles do not
-  show them; the tooltip lists every activity.
+  show them; the tooltip lists every activity. A detailed aggregated tile grows to the rows
+  it shows, and only its track grows; other tracks keep their height. Single private
+  lesson tiles omit the group line when no group is recorded, since it does not apply.
+  The picker spans the panel width, keeps its search field in view and scrolls only the
+  result list. Result counts agree in number (none, one, several).
 - Status is shown in detail panels. An uncertain participant (ambiguous or unconfirmed)
   keeps a trailing `?`.
 - When no participant is associated, a CP heading shows the planning comment in
