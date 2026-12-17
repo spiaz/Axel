@@ -46,6 +46,8 @@ export function gestures(board, targets, lanes, options, editor) {
     }
   }, true)
   board.addEventListener('pointerdown', event => {
+    // Direct manipulation is mouse-only: touch and pen keep scrolling and taps.
+    if (event.pointerType !== 'mouse') return
     if (active || event.button !== 0 || editor.busy || !event.isPrimary) return
     swallow = false
     const tile = event.target.closest('.tile')

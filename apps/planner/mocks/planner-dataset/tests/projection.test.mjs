@@ -481,7 +481,7 @@ test('pointer capture accounts for horizontal scrolling, Escape, cancellation an
   gestures(panel, new Map([[tile, { item: a[0], id: 'RES-N', rows }]]),
     new Map([[rows, { id: 'RES-X', rows, start: 540, title: 'Room' }]]),
     preferences(), { submit: change => changes.push(change) })
-  const down = { target: tile, clientX: 200, clientY: 20, pointerId: 1, isPrimary: true, button: 0 }
+  const down = { target: tile, clientX: 200, clientY: 20, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }
   const end = { ...down, clientX: 220 }
   panel.pointerdown(down)
   panel.pointerup(down)
@@ -499,6 +499,48 @@ test('pointer capture accounts for horizontal scrolling, Escape, cancellation an
   assert.equal(changes[0].id, a[0].id)
   assert.equal(changes[0].fields.resource, 'RES-X')
   assert.equal(changes[0].fields.span.start, 555)
+})
+
+test('touch and pen never start a drag or resize, and taps still open the activity', t => {
+  domFixture(t)
+  const panel = new Element()
+  const tile = new Element()
+  const rows = new Element()
+  rows.getBoundingClientRect = () => ({ left: 180, top: 10, height: 60 })
+  tile.closest = () => tile
+  tile.setPointerCapture = () => {}
+  tile.hasPointerCapture = () => false
+  rows.closest = () => rows
+  globalThis.window = new Element()
+  globalThis.innerWidth = 1200
+  t.after(() => { delete globalThis.window; delete globalThis.innerWidth })
+  document.elementFromPoint = () => rows
+  document.body = new Element()
+  Element.prototype.remove = () => {}
+  t.after(() => { delete Element.prototype.remove })
+  const changes = []
+  // Same lane, so the only reason to refuse is the pointer type.
+  gestures(panel, new Map([[tile, { item: a[0], id: 'RES-N', rows }]]),
+    new Map([[rows, { id: 'RES-N', rows, start: 540, title: 'Room' }]]),
+    preferences(), { submit: change => changes.push(change) })
+  for (const edge of [undefined, 'end'])
+    for (const pointerType of ['touch', 'pen']) {
+      tile.dataset = edge ? { edge } : {}
+      const down = { target: tile, clientX: 200, clientY: 20, pointerId: 2, pointerType, isPrimary: true, button: 0 }
+      const end = { ...down, clientX: 260 }
+      panel.pointerdown(down)
+      panel.pointermove(end)
+      panel.pointerup(end)
+      assert.equal(document.body.children.length, 0, `${pointerType} ${edge ?? 'move'} must not show a destination`)
+    }
+  assert.equal(changes.length, 0)
+  // A tap (no drag) must not be swallowed, so the activity opens normally.
+  let prevented = false
+  const tap = { detail: 1, preventDefault: () => { prevented = true }, stopPropagation() {} }
+  panel.pointerdown({ target: tile, clientX: 200, clientY: 20, pointerId: 3, pointerType: 'touch', isPrimary: true, button: 0 })
+  panel.pointerup({ target: tile, clientX: 200, clientY: 20, pointerId: 3, pointerType: 'touch', isPrimary: true, button: 0 })
+  panel.click(tap)
+  assert.equal(prevented, false)
 })
 
 test('only explicit aggregate selection enables handles, restricted to editable daily views', t => {
