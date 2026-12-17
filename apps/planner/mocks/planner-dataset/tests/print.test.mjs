@@ -207,20 +207,66 @@ class Node {
   all() { return [this, ...this.children.flatMap(child => child.all?.() ?? [])] }
 }
 
-test('each lane is its own table with a repeating header that carries the lane title and seven days', () => {
+function rendered(model, t) {
   const document = { createElement: tag => Object.assign(new Node(), { tag, textContent: '', className: '' }) }
+  return renderSheet(document, { ...model, days: model.days }, t)
+}
+const tablesOf = sheet => sheet.all().filter(node => node.tag === 'table')
+const rowsOf = table => table.children.filter(node => node.tag === 'thead' || node.tag === 'tbody')
+  .flatMap(section => section.children)
+
+test('each lane is one table: seven columns, a two-row repeating header, and a body of seven cells', () => {
   const model = sheetModel(input(all), fr, dayLabel)
-  const sheet = renderSheet(document, model, fr)
-  const tables = sheet.all().filter(node => node.tag === 'table')
+  const tables = tablesOf(rendered(model, fr))
   assert.equal(tables.length, model.lanes.length)
   for (const [index, table] of tables.entries()) {
-    const headRow = table.children[0].children[0]
-    assert.equal(headRow.children.length, 8)
-    assert.equal(headRow.children[0].textContent, model.lanes[index].title)
-    assert.equal(headRow.children[0].className, 'ps-lane-title')
-    assert.equal(headRow.children[1].textContent, 'D0')
+    const cols = table.children.find(node => node.tag === 'colgroup').children
+    assert.equal(cols.length, 7)
+    const thead = table.children.find(node => node.tag === 'thead')
+    assert.equal(thead.children.length, 2, 'title row and day row')
+    const [titleRow, dayRow] = thead.children
+    assert.equal(titleRow.children.length, 1)
+    assert.equal(titleRow.children[0].colSpan, 7)
+    assert.equal(titleRow.children[0].textContent, model.lanes[index].title)
+    assert.equal(dayRow.children.length, 7)
+    assert.equal(dayRow.children[0].textContent, 'D0')
+    const body = table.children.find(node => node.tag === 'tbody').children
+    assert.equal(body.length, 1)
+    assert.equal(body[0].children.length, 7, 'body row has exactly seven cells')
   }
-  const entries = sheet.all().filter(node => node.className?.startsWith('ps-entry'))
-  assert.equal(entries.length, boxes(model).length)
-  assert.ok(sheet.all().some(node => node.textContent === model.title))
+})
+
+// Regression: header column N and body cell N must be the same day, so the
+// activity of a given date sits under that date.
+function assertAligned(dateStart, t) {
+  const week = { ...bundle.week, dateStart }
+  const dayName = day => {
+    const date = new Date(dateStart + 'T00:00:00Z')
+    date.setUTCDate(date.getUTCDate() + day)
+    return date.toISOString().slice(0, 10)
+  }
+  const resource = bundle.resources[0].id
+  const items = [0, 1, 2, 3, 4, 5, 6].map(day => at(480 + day * 30, 510 + day * 30, { resource, day }))
+  const model = sheetModel(input(items, { week }), t, dayName)
+  const table = tablesOf(rendered(model, t))[0]
+  const [, dayRow] = table.children.find(node => node.tag === 'thead').children
+  const body = table.children.find(node => node.tag === 'tbody').children[0].children
+  for (let day = 0; day < 7; day++) {
+    assert.equal(dayRow.children[day].textContent, dayName(day), `header ${day} on ${dateStart}`)
+    const entries = body[day].children.filter(node => node.className?.startsWith('ps-entry'))
+    assert.equal(entries.length, 1, `one activity under ${dayName(day)}`)
+    const expected = minutes(480 + day * 30)
+    assert.ok(entries[0].children[0].textContent.startsWith(expected),
+      `activity of day ${day} sits under ${dayName(day)}`)
+  }
+}
+
+test('every day of the week lines up under its own header, Monday and Sunday included', () => {
+  assertAligned(bundle.week.dateStart, fr)
+})
+
+test('alignment holds for weeks crossing a month, a year and a leap February', () => {
+  assertAligned('2031-12-29', fr)
+  assertAligned('2031-02-24', fr)
+  assertAligned('2032-02-23', fr)
 })

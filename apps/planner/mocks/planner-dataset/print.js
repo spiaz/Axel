@@ -108,7 +108,8 @@ function element(document, tag, text = '', css = '') {
 }
 
 // Renders the model with textContent only. Each lane is its own table, so its
-// title and day headers repeat on every page it spans.
+// title and day headers repeat on every page it spans. Header and body are
+// both seven columns wide.
 export function renderSheet(document, model, t) {
   const sheet = element(document, 'div', '', 'ps-sheet')
   const head = element(document, 'div', '', 'ps-head')
@@ -125,11 +126,19 @@ export function renderSheet(document, model, t) {
 
   for (const lane of model.lanes) {
     const table = element(document, 'table', '', 'ps-lane')
+    // Seven equal columns. The title row spans them, the day row labels them, and
+    // the body has exactly seven cells, so cell N is always day N.
+    const colgroup = element(document, 'colgroup')
+    for (let day = 0; day < 7; day++) colgroup.append(element(document, 'col', '', 'ps-col'))
+    table.append(colgroup)
     const thead = element(document, 'thead')
-    const headRow = element(document, 'tr')
-    headRow.append(element(document, 'th', lane.title, 'ps-lane-title'))
-    for (const day of model.days) headRow.append(element(document, 'th', day))
-    thead.append(headRow)
+    const titleRow = element(document, 'tr')
+    const title = element(document, 'th', lane.title, 'ps-lane-title')
+    title.colSpan = 7
+    titleRow.append(title)
+    const dayRow = element(document, 'tr')
+    for (const day of model.days) dayRow.append(element(document, 'th', day, 'ps-day'))
+    thead.append(titleRow, dayRow)
     table.append(thead)
     const tbody = element(document, 'tbody')
     const row = element(document, 'tr')

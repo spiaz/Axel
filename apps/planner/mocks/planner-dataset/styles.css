@@ -209,7 +209,8 @@ button:disabled{opacity:.55;cursor:default}
   .ps-lane tr{break-inside:auto}
   .ps-lane th,.ps-lane td{border:.5pt solid #777;padding:3pt 4pt;vertical-align:top;text-align:left;overflow-wrap:anywhere}
   .ps-lane th{background:#e9eef2;font-size:9pt;font-weight:bold}
-  .ps-lane .ps-lane-title{width:30mm}
+  .ps-lane col{width:14.2857%}
+  .ps-lane .ps-lane-title{text-align:left;font-size:10pt}
   .ps-entry{display:block;margin:0 0 3pt;padding-left:3pt;border-left:2pt solid #000;break-inside:avoid}
   .ps-entry.ps-alt{border-left-style:dashed}
   .ps-entry b{display:block;font-weight:bold;font-size:9pt}
