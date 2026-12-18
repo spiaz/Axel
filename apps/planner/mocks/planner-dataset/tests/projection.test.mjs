@@ -653,3 +653,17 @@ test('the print button renders the current week into the print host and opens th
   assert.ok(host.nodes().some(n => n.className === 'ps-sheet'))
   assert.ok(host.nodes().some(n => typeof n.textContent === 'string' && n.textContent.includes('Unsaved changes')))
 })
+
+test('detailed aggregate tiles grow with their associations; only their track grows', t => {
+  const { main, dialog } = domFixture(t)
+  show({ language: 'en', index, bundle: bundleA, day: 0 }, main, dialog, record().navigate)
+  const tile = main.nodes().find(n => n.className?.includes('aggregate'))
+  assert.ok(tile.children.some(n => n.className === 'assoc'), 'associations are shown in detailed mode')
+  const height = parseFloat(tile.style.height)
+  assert.ok(height > 68, 'the tile grows to its content')
+  const track = main.nodes().find(n => n.className === 'track' && n.children.includes(tile))
+  assert.ok(parseFloat(track.style.height) >= height + 6, 'the track holds the tile')
+  for (const other of main.nodes().filter(n => n.className === 'track' && n !== track)) {
+    assert.equal(other.style.height, undefined, 'other tracks keep their height')
+  }
+})

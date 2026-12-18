@@ -451,6 +451,50 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
   browser's print engine, so output varies slightly between browsers. The sheet is a
   list per day and lane, not a pixel timeline.
 
+## Participant labels in private lessons
+
+Private lesson (CP) headings name their participants: `CP · Emma D.`, `CP · Emma D., ?`,
+`CP · Libre` for an explicit free slot, or `CP · ?` when no participant is recorded.
+A single word or an existing `Prénom N.` label is kept as it is.
+
+- The read-only week payload carries `skaters` for the skaters used in that week only, as
+  `{ id, name }`. `name` is the display form `Prénom N.`, computed on the server, so
+  the family name is never transmitted. Identifiers are the keys; labels are never used
+  as identifiers, and homonyms stay distinct by identifier.
+- Edit payloads carry the whole eligible roster as display names, so that a private
+  lesson can be given participants that no activity of the week uses yet. Only the
+  display form reaches the browser, and only in edit sessions.
+- In the activity form of a private lesson (CP), a dynamic search over the eligible roster
+  lets the planner select one or more skaters. The search starts at the first letter and
+  ignores case and accents (Unicode normalisation, no dependency). Results rank a match on
+  the start of the given name first, then the start of any word, then an inner match;
+  each rank is sorted alphabetically. Names keep their accents and case. Selections are
+  kept across searches, each one can be removed, and Enter adds the first result. Homonyms
+  show their identifier. Only identifiers are submitted. Removing every skater means no identified participant. The
+  selection replaces unidentified entries of that activity. Duplicates keep their copied
+  references as unconfirmed, and the form does not change them.
+- The server checks every identifier against the reference, refuses duplicates, and
+  accepts participants only for CP activities. A participant still selected keeps its
+  status. The planning comment is stored separately and is never changed by the selection.
+- Detailed aggregated tiles list up to two "coach : participant" lines for their private
+  lessons, so each participant stays with its own coach. Compact and short tiles do not
+  show them; the tooltip lists every activity. A detailed aggregated tile grows to the rows
+  it shows, and only its track grows; other tracks keep their height. Single private
+  lesson tiles omit the group line when no group is recorded, since it does not apply.
+  The picker spans the panel width, keeps its search field in view and scrolls only the
+  result list. Result counts agree in number (none, one, several).
+- Status is shown in detail panels. An uncertain participant (ambiguous or unconfirmed)
+  keeps a trailing `?`.
+- When no participant is associated, a CP heading shows the planning comment in
+  guillemets, `CP · « text »`, as typed. A comment is never parsed as an identity and is
+  never matched against the reference. With an associated participant, the participant
+  is shown and the comment stays in the detail panel and the tooltip.
+- Comments and participant names are not printed in the PDF sheet at this stage.
+- Changing a label in the reference changes only the display name; assignments and
+  identifiers are untouched.
+- Assisted, human-validated matching of existing comments with the skater reference is
+  deferred. No data is migrated or rewritten.
+
 ## Working file compatibility
 
 The server reads versions 1, 2 and 3. Version 1 stores the initial snapshot

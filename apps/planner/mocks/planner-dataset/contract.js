@@ -385,6 +385,25 @@ function pick(map, used) {
   return [...map.values()].filter(entry => used.has(entry.id)).map(({ id, name }) => ({ id, name }))
 }
 
+// Short display form "Prénom N." computed on the server, so that a family name
+// never leaves it. Accents, apostrophes and compound given names are kept.
+// A label already in that form, or a single word, is returned capitalised.
+export function displayName(label) {
+  const words = String(label).trim().split(/\s+/)
+  const capital = value => value.charAt(0).toLocaleUpperCase('fr') + value.slice(1)
+  if (words.length < 2) return capital(words[0])
+  const family = words[words.length - 1]
+  const given = capital(words.slice(0, -1).join(' '))
+  if (family.endsWith('.') && family.length <= 2) return given + ' ' + family
+  return given + ' ' + family.charAt(0).toLocaleUpperCase('fr') + '.'
+}
+
+// Skaters referenced by a week, with display names only. Identifiers are the keys.
+export function skaterList(map, used) {
+  return [...map.values()].filter(entry => used.has(entry.id))
+    .map(({ id, name }) => ({ id, name: displayName(name) }))
+}
+
 // Counts for source fidelity. Alternative elements stay in the totals; the
 // retained count is the set kept for possible occupancy indicators.
 function summarise(week) {
@@ -415,7 +434,7 @@ export function toIndex(model) {
 export function toWeekPayload(model, code) {
   const week = model.weeks.find(entry => entry.code === code)
   if (!week) return null
-  const used = { resources: new Set(), coaches: new Set(), groups: new Set() }
+  const used = { resources: new Set(), coaches: new Set(), groups: new Set(), skaters: new Set() }
   const blocks = week.blocks.map(block => {
     used.resources.add(block.resourceId)
     return {
@@ -428,6 +447,7 @@ export function toWeekPayload(model, code) {
       activities: block.activities.map(activity => {
         for (const id of activity.coaches.ids) used.coaches.add(id)
         for (const id of activity.groups.ids) used.groups.add(id)
+        for (const p of activity.participants.items) if (p.skaterId !== null) used.skaters.add(p.skaterId)
         return {
           type: activity.type,
           label: activity.label,
@@ -452,7 +472,8 @@ export function toWeekPayload(model, code) {
     week: { code: week.code, dateStart: week.dateStart, isoWeek: week.isoWeek, summary: summarise(week), blocks },
     resources: pick(model.references.resources, used.resources),
     coaches: pick(model.references.coaches, used.coaches),
-    groups: pick(model.references.groups, used.groups)
+    groups: pick(model.references.groups, used.groups),
+    skaters: skaterList(model.references.skaters, used.skaters)
   }
 }
 

@@ -1,7 +1,7 @@
 import { gestures } from './gestures.js'
 import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
-import { choices, filterItems, lanesFor, preferences, resourceStyles } from './consultation.js'
+import { choices, cpAssociations, cpHeading, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
 import { project, tracks } from './adapter.js'
 import { printSheet, sheetModel } from './print.js'
 
@@ -58,13 +58,15 @@ function stateText(entry, names) {
   }
 }
 
-function participantText(entry) {
+function participantText(entry, skaters) {
   switch (entry.state) {
     case 'absent': return t('Not provided')
     case 'unknown': return t('Unknown')
     case 'none': return t('None recorded')
-    default: return entry.items.map(p => p.status === 'free' && p.skaterId === null
-      ? t('Free slot') : (p.skaterId ?? t('Unknown skater')) + ' · ' + t(p.status)).join(', ')
+    // Detail panels keep the source status next to each name; tiles show only "?".
+    case 'listed': return entry.items.map(p => participantLabel(p, skaters, t) +
+      (p.skaterId === null && p.status === 'free' ? '' : ' · ' + t(p.status))).join(', ')
+    default: return t('Invalid in source')
   }
 }
 
@@ -74,7 +76,7 @@ function assignment(label, entry, refs) {
   return field
 }
 
-function technicalDetails(item) {
+function technicalDetails(item, skaters) {
   const info = element('details')
   info.append(element('summary', t('Technical details')))
   if (item.block.id) info.append(
@@ -84,7 +86,7 @@ function technicalDetails(item) {
   if (item.subtype) info.append(element('p', t('Subtype') + ': ' + t(item.subtype)))
   info.append(element('p', t('Type') + ': ' + t(item.label)), element('p', t('Source status') + ': ' + (t(item.sourceStatus ?? 'Not provided'))))
   if (item.participants.state !== 'listed')
-    info.append(element('p', t('Participants') + ': ' + participantText(item.participants)))
+    info.append(element('p', t('Participants') + ': ' + participantText(item.participants, skaters)))
   const notes = item.uncertainties.map(u => t(u.kind) + ': ' + t(u.code))
   info.append(element('p', t('Uncertainties') + ': ' + (notes.join(' · ') || t('None recorded'))))
   return info
@@ -95,6 +97,7 @@ function details(dialog, state, members) {
   const first = members[0]
   const coaches = names(bundle.coaches)
   const groups = names(bundle.groups)
+  const skaters = names(bundle.skaters ?? [])
   const mixed = members.some(item => item.timeSource !== first.timeSource)
   const header = element('div', '', 'detail-header')
   const title = element('div', '', 'row')
@@ -120,12 +123,12 @@ function details(dialog, state, members) {
     row.append(fields)
     if (mixed) row.append(element('small', item.timeSource === 'block' ? t('Block window') : t('Activity times')))
     if (item.participants.state === 'listed')
-      row.append(element('p', t('Participants') + ': ' + participantText(item.participants)))
+      row.append(element('p', t('Participants') + ': ' + participantText(item.participants, skaters)))
     const warnings = item.uncertainties.filter(u => u.code !== 'alternate-column')
     if (warnings.length)
       row.append(element('p', warnings.map(u => t(u.code).replaceAll('-', ' ')).join(' · '), 'detail-warning'))
     if (item.comment) row.append(element('p', item.comment, 'planning-comment'))
-    const info = technicalDetails(item)
+    const info = technicalDetails(item, skaters)
     if (item.copiedFrom) {
       const { week, templateName } = item.copiedFrom
       info.append(element('p', [t('Copied from'), week, templateName].filter(Boolean).join(' · ')))
@@ -184,13 +187,17 @@ export function visualTiles(items) {
   return [...tiles.values()]
 }
 
-function aggregateContent(tile, members, groups, coaches, short) {
+function aggregateContent(tile, members, groups, coaches, skaters, short, detailed) {
   const { span, block } = members[0]
   const unique = values => [...new Set(values)].join(', ')
   const assigned = (key, refs) => {
     const ids = new Set(members.flatMap(a => a[key].ids))
     return [...ids].map(id => refs.get(id) ?? t('Unresolved')).join(', ')
   }
+  // Each member keeps its own participant, coach and time in the tooltip, so no
+  // participant is associated with another activity's coach.
+  const perActivity = members.filter(a => a.type === 'cp').map(a => [
+    cpHeading(a, skaters, t), a.span ? range(a.span) : t('Time unknown'), stateText(a.coaches, coaches)].join(' · '))
   const groupNames = assigned('groups', groups)
   const coachNames = assigned('coaches', coaches)
   const types = unique(members.filter(a => a.type !== 'group_or_off_ice' || !a.groups.ids.length)
@@ -203,7 +210,7 @@ function aggregateContent(tile, members, groups, coaches, short) {
   tile.title = [members.length + ' ' + t('activities'), block.alternate && t('Alternative'), range(span),
     inherited && t('Block window') + ' · ' + t('Individual duration is not confirmed.'),
     inherited < members.length && t('Activity times'), types, groupNames && t('Groups') + ': ' + groupNames,
-    coachNames && t('Coaches') + ': ' + coachNames, warnings].filter(Boolean).join(' · ')
+    coachNames && t('Coaches') + ': ' + coachNames, perActivity.join(' ; '), warnings].filter(Boolean).join(' · ')
   if (short) {
     tile.className += ' short'
     tile.append(element('b', badge), element('span', marker || 'A'), element('span', types))
@@ -211,24 +218,48 @@ function aggregateContent(tile, members, groups, coaches, short) {
     tile.className += ' aggregate'
     tile.append(element('span', (marker ? marker + ' · ' : '') + range(span)),
       element('b', badge), element('b', summary), element('span', t('Coaches') + ': ' + (coachNames || '—')))
+    // Detailed mode only, two lines at most to keep the row height; the tooltip lists all.
+    if (detailed) {
+      const lines = cpAssociations(members, a => stateText(a.coaches, coaches), skaters, t)
+      for (const line of lines.slice(0, 2)) tile.append(element('span', line, 'assoc'))
+      if (lines.length > 2) tile.append(element('span', '+' + (lines.length - 2)))
+      // Three base rows (time, badge and summary, coaches) plus the association rows
+      // actually shown. The tile grows to its content; compact and short tiles are unchanged.
+      const rows = 3 + Math.min(lines.length, 2) + (lines.length > 2 ? 1 : 0)
+      tile.style.height = Math.max(68, 10 + 18 * rows) + 'px'
+    }
   }
 }
 
-function singleContent(tile, item, groups, coaches, short) {
+// Assignment line of a single tile. A group is not relevant to a private lesson when
+// none is recorded, so it is left out there; identical texts are shown once. The detail
+// panel keeps every state, and real uncertainty is never hidden.
+export function assignmentText(item, groupNames, coachNames) {
+  const groupRelevant = !(item.type === 'cp' && ['none', 'absent'].includes(item.groups.state))
+  return [...new Set([groupRelevant ? groupNames : null, coachNames].filter(Boolean))].join(' · ')
+}
+
+// Private lessons name their participants in the heading: "CP · Emma D.".
+function kindText(item, skaters) {
+  return item.type === 'cp' ? cpHeading(item, skaters, t) : t(item.label)
+}
+
+function singleContent(tile, item, groups, coaches, skaters, short) {
   const groupNames = stateText(item.groups, groups)
   const coachNames = stateText(item.coaches, coaches)
   const heading = (item.block.alternate ? t('Alternative') + ' · ' : '') +
-    (item.block.size > 1 ? t('Shared') + ' ' + item.block.id + ' · ' : '') + t(item.label)
+    (item.block.size > 1 ? t('Shared') + ' ' + item.block.id + ' · ' : '') + kindText(item, skaters)
   const inherited = item.timeSource === 'block'
   const timeHint = timing(item) + (inherited ? ' · ' + t('Individual duration is not confirmed.') : '')
-  tile.title = [heading, timeHint, groupNames, coachNames, ...item.uncertainties.map(u => t(u.code))].join(' · ')
+  tile.title = [heading, timeHint, groupNames, coachNames, ...item.uncertainties.map(u => t(u.code)),
+    item.comment && t('Planning comment') + ': ' + item.comment].filter(Boolean).join(' · ')
   if (short) {
     tile.className += ' short'
     tile.textContent = inherited ? 'B' : (item.span.end - item.span.start) + '′'
   } else {
     tile.append(element('span', (inherited ? 'B · ' : '') + range(item.span)),
       element('b', (item.uncertainties.length ? '? ' : '') + heading),
-      element('span', groupNames + ' · ' + coachNames))
+      element('span', assignmentText(item, groupNames, coachNames)))
   }
 }
 
@@ -333,8 +364,8 @@ function activityButton(ctx, members, weekly = false) {
     (first.block.alternate ? ' alternate' : '')
   const tile = button('', () => open(members), css)
   const short = !weekly && (first.span.end - first.span.start) * options.zoom < 100
-  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, short)
-  else singleContent(tile, first, lists.groups, lists.coaches, short)
+  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short, !weekly && !short)
+  else singleContent(tile, first, lists.groups, lists.coaches, lists.skaters, short)
   if (options.view !== 'resources') {
     tile.title = resource + ' · ' + tile.title
     if (!short) tile.append(element('span', resource, 'venue'))
@@ -354,7 +385,7 @@ function activityButton(ctx, members, weekly = false) {
 }
 
 function untimed(ctx, item) {
-  const label = [item.change && t(item.change), t('Time unknown'), item.block.alternate && t('Alternative'), t(item.label),
+  const label = [item.change && t(item.change), t('Time unknown'), item.block.alternate && t('Alternative'), kindText(item, ctx.lists.skaters),
     item.uncertainties.length && '?'].filter(Boolean).join(' · ')
   const entry = button(label, () => ctx.open([item]), 'untimed')
   const assignments = [stateText(item.groups, ctx.lists.groups), stateText(item.coaches, ctx.lists.coaches)].join(' · ')
@@ -400,10 +431,13 @@ function timeline(ctx) {
         line.style.left = left
         track.append(line)
       }
+      // A track grows only for the tiles that need more height; other tracks keep 74 px.
+      let trackHeight = 74
       for (const { span, members } of row) {
         const tile = activityButton(ctx, members)
         tile.style.left = offset(span.start) + 'px'
         tile.style.width = (offset(span.end) - offset(span.start)) + 'px'
+        trackHeight = Math.max(trackHeight, (parseFloat(tile.style.height) || 0) + 6)
         if (editable) {
           const item = members.length === 1 ? members[0] : members.find(a => a.id === ctx.editor.selected)
           if (item) {
@@ -423,6 +457,7 @@ function timeline(ctx) {
         }
         track.append(tile)
       }
+      if (trackHeight > 74) track.style.height = trackHeight + 'px'
       rows.append(track)
     }
     for (const item of entries.filter(a => !a.span)) rows.append(untimed(ctx, item))
@@ -467,7 +502,8 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   const weekly = options.period === 'week'
   const items = weekly ? visible : visible.filter(a => a.day === day)
   const ctx = {
-    items, options, week, editor: state.editor, lists: choices(all, bundle, resources), colors: resourceStyles(resources),
+    items, options, week, editor: state.editor,
+    lists: { ...choices(all, bundle, resources), skaters: names(bundle.skaters ?? []) }, colors: resourceStyles(resources),
     lanes: lanesFor(items, options, resources), open: members => details(dialog, { ...state, redraw: render }, members)
   }
   const s = week.summary

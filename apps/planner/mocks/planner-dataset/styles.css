@@ -163,6 +163,16 @@ dialog p { margin: 3px 0 }
 .activity-form textarea{display:block;width:100%;font:inherit;padding:8px;border:1px solid #d4e3ec;border-radius:10px;min-height:70px}
 .activity-form [role=alert]{color:#933311}
 .activity-form [role=alert]:empty{display:none}
+/* Roster picker: touch-sized targets, a scrollable result list, a pressed state for selections. */
+.activity-form .roster-chosen,.activity-form .roster-results{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.activity-form .roster-results{max-height:190px;overflow:auto}
+.activity-form .roster-chosen button,.activity-form .roster-results button{min-height:44px;padding:6px 10px;border:1px solid #d4e3ec;border-radius:10px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+.activity-form .roster-results button[aria-pressed=true]{background:#075f8b;border-color:#075f8b;color:#fff}
+/* Full width, no internal horizontal scrolling; labels wrap; only the result list scrolls. */
+.activity-form fieldset.roster{max-height:none;overflow:visible}
+.activity-form .roster input[type=search]{width:100%;min-height:44px;box-sizing:border-box}
+.activity-form .roster-results{max-height:190px;overflow-y:auto;overflow-x:hidden}
+.activity-form .roster-chosen button,.activity-form .roster-results button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
 button:disabled{opacity:.55;cursor:default}
 .tile .edit-mark{position:absolute;right:0;bottom:0;font-size:11px}
 

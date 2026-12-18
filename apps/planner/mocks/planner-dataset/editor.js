@@ -1,5 +1,12 @@
 import { TYPE_LABELS, parseClock, draftWeek, plusDays, isoWeek } from './contract.js'
 import { translate } from './i18n.js'
+import { participantLabel, participantsSummary, resultCount, searchRoster } from './consultation.js'
+
+// Results shown at once in the roster picker; the status line asks to refine beyond this.
+const RESULT_LIMIT = 40
+
+// Display names of the skaters in the week payload; identifiers stay the keys.
+const skaterNames = bundle => new Map((bundle.skaters ?? []).map(s => [s.id, s.name]))
 
 export const time = n => [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, '0')).join(':')
 
@@ -94,9 +101,13 @@ export function openForm(dialog, state, action, item) {
   select('resource', 'Resources', resources.map(r => [r.id, r.name]), item?.resource ?? '')
   const types = Object.entries(TYPE_LABELS).map(([id, name]) => [id, t(name)])
   if (item && !Object.hasOwn(TYPE_LABELS, item.type)) types.push([item.type, item.type])
-  select('type', 'Type', types, item?.type ?? '')
+  const typeInput = select('type', 'Type', types, item?.type ?? '')
   const coaches = multiple('coaches', 'Coaches', bundle.coaches)
   const groups = multiple('groups', 'Groups', bundle.groups)
+  const participants = participantPicker(bundle.skaters ?? [], item)
+  const syncParticipants = () => participants.box.hidden = typeInput.value !== 'cp'
+  syncParticipants()
+  typeInput.addEventListener('change', syncParticipants)
   if (action === 'duplicate' && item.participants.items.length)
     form.append(node('p', t('Participant references will be copied as unconfirmed.')))
   const comment = node('textarea')
@@ -104,13 +115,85 @@ export function openForm(dialog, state, action, item) {
   comment.maxLength = 2000
   field('comment', 'Planning comment', comment)
 
+  // Duplicates keep their copied references as unconfirmed, so only create and update send participants.
   finish(dialog, state, form, () => {
     const span = interval(fields.start.value, fields.end.value, allowUnknown)
-    return { action, id: item?.id, fields: {
+    const values = {
       week: week.value, day: Number(days.value), resource: fields.resource.value,
       type: fields.type.value, span, coaches: coaches(), groups: groups(), comment: comment.value
-    } }
+    }
+    if (action !== 'duplicate' && typeInput.value === 'cp') values.participants = participants.read()
+    return { action, id: item?.id, fields: values }
   }, week)
+
+  // Roster picker. The search is dynamic and accent-insensitive; the selection lives
+  // in memory, so it survives every change of search. Only identifiers are submitted.
+  // Homonyms are told apart by their identifiers.
+  function participantPicker(roster, current) {
+    const items = current?.participants.items ?? []
+    const names = new Map(roster.map(s => [s.id, s.name]))
+    const selected = new Map()
+    for (const p of items) {
+      if (p.skaterId === null || selected.has(p.skaterId)) continue
+      selected.set(p.skaterId, names.get(p.skaterId) ?? t('Unknown skater'))
+    }
+    const counts = new Map()
+    for (const s of roster) counts.set(s.name, (counts.get(s.name) ?? 0) + 1)
+    const withId = (name, id) => counts.get(name) > 1 ? name + ' · ' + id : name
+
+    // Full panel width; only the result list scrolls, so the search field stays in view.
+    const box = node('fieldset')
+    box.className = 'wide roster'
+    box.append(node('legend', t('Participants')))
+    const search = node('input')
+    search.type = 'search'
+    search.value = ''
+    search.autocomplete = 'off'
+    search.placeholder = t('Search a skater')
+    search.setAttribute('aria-label', t('Search a skater'))
+    const status = node('p')
+    status.setAttribute('role', 'status')
+    const chosen = node('div')
+    chosen.className = 'roster-chosen'
+    const results = node('div')
+    results.className = 'roster-results'
+    box.append(search, status, chosen, results)
+    if (items.some(p => p.skaterId === null)) box.append(node('p', t('Unidentified entries of this activity are replaced by the selection.')))
+
+    const toggle = (id, name) => selected.has(id) ? selected.delete(id) : selected.set(id, name)
+    function draw() {
+      const query = search.value
+      const matches = searchRoster(roster, query)
+      chosen.replaceChildren(...[...selected].map(([id, name]) => {
+        const remove = node('button', withId(name, id) + ' ×')
+        remove.type = 'button'
+        remove.setAttribute('aria-label', t('Remove') + ' ' + withId(name, id))
+        remove.addEventListener('click', () => { selected.delete(id); draw() })
+        return remove
+      }))
+      results.replaceChildren(...matches.slice(0, RESULT_LIMIT).map(entry => {
+        const option = node('button', withId(entry.name, entry.id))
+        option.type = 'button'
+        option.setAttribute('aria-pressed', String(selected.has(entry.id)))
+        option.addEventListener('click', () => { toggle(entry.id, entry.name); draw() })
+        return option
+      }))
+      status.textContent = !query.trim() ? t('Type a name to find a skater.')
+        : resultCount(matches.length, t) + (matches.length > RESULT_LIMIT ? ' · ' + t('Refine the search') : '')
+    }
+    search.addEventListener('input', draw)
+    // Enter adds the first result without submitting the form.
+    search.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      const first = searchRoster(roster, search.value)[0]
+      if (first && !selected.has(first.id)) selected.set(first.id, first.name)
+      draw()
+    })
+    draw()
+    form.append(box)
+    return { box, read: () => [...selected.keys()] }
+  }
 }
 
 function finish(dialog, state, form, command, focus, submitLabel = 'Apply') {
@@ -211,7 +294,7 @@ export function operationForm(dialog, state, item, action) {
     const picks = candidates.map((a, i) => {
       const text = [String(i + 1), a.span ? time(a.span.start) + '–' + time(a.span.end) : t('Time unknown'),
         a.block.alternate && t('Alternative'), names(bundle.coaches, a.coaches.ids),
-        names(bundle.groups, a.groups.ids), a.participants.items.map(p => p.skaterId ?? t(p.status)).join(', '),
+        names(bundle.groups, a.groups.ids), participantsSummary(a.participants, skaterNames(bundle), t),
         a.comment].filter(Boolean).join(' · ')
       const input = check(box, text, a.id === item.id)
       input.disabled = a.id === item.id
@@ -256,7 +339,7 @@ export function operationForm(dialog, state, item, action) {
     return () => ({ span: span(), resource: resource.value, coaches: coaches(), groups: groups(), participants: [] })
   })
   const people = item.participants.items.map((p, i) => {
-    const select = field(t('Participants') + ' ' + (i + 1) + ' · ' + (p.skaterId ?? t(p.status)), node('select'))
+    const select = field(t('Participants') + ' ' + (i + 1) + ' · ' + participantLabel(p, skaterNames(bundle), t), node('select'))
     select.required = true
     option(select, '—', '')
     for (const k of [0, 1]) option(select, t('Activity') + ' ' + (k + 1), String(k))
