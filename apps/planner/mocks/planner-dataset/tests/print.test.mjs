@@ -62,14 +62,14 @@ test('cancelled activities are excluded by the projection and never printed', ()
   assert.ok(!JSON.stringify(model).includes('cancelled-one'))
 })
 
-test('alternatives are marked as not confirmed and CP activities are labelled CP', () => {
+test('alternatives are marked as not confirmed and CP activities are labelled CP with their participants', () => {
   const alternatives = all.filter(item => item.block.alternate).length
   const cps = all.filter(item => item.type === 'cp').length
   assert.ok(alternatives > 0, 'fixture must contain an alternative block')
   assert.ok(cps > 0, 'fixture must contain a CP activity')
   const model = sheetModel(input(all), fr, dayLabel)
   assert.equal(countOf(model, box => box.alternative), alternatives)
-  assert.equal(countOf(model, box => box.label === 'CP'), cps)
+  assert.equal(countOf(model, box => box.label.startsWith('CP · ')), cps)
 })
 
 test('group lessons carry no repeated label, so "Cours collectif" is never printed per entry', () => {
@@ -143,9 +143,13 @@ test('a dense week of about 150 synthetic activities keeps every activity, time 
   model.lanes.forEach(lane => {
     const resource = bundle.resources.find(r => r.name === lane.title).id
     lane.cells.forEach((cell, day) => cell.forEach(box => {
-      const key = [day, resource, box.time, box.label].join('|')
-      assert.equal(expected.get(key), box.count, key)
-      expected.delete(key)
+      // A private lesson is never merged: its box covers one activity, so the same
+      // key may appear several times. Every expected activity must still be covered.
+      const key = [day, resource, box.time, box.label.startsWith('CP ·') ? 'CP' : box.label].join('|')
+      const left = expected.get(key)
+      assert.ok(left >= box.count, key)
+      if (left === box.count) expected.delete(key)
+      else expected.set(key, left - box.count)
     }))
   })
   assert.equal(expected.size, 0, 'no expected activity is missing from the sheet')
@@ -193,7 +197,7 @@ test('English output keeps the same structure with English labels', () => {
 test('every new interface string has a French translation', () => {
   for (const key of ['Print or save as PDF', 'Season', 'Printed', 'Alternative, not confirmed',
     'Only the current view and filters are printed.', 'Cancelled activities are not shown.',
-    'Individual participants are not shown.', 'Imported source', 'From', 'to', 'Lines read: groups — coaches.',
+    'Private-lesson participants are shown as first name and initial of the surname.', 'Imported source', 'From', 'to', 'Lines read: groups — coaches.',
     'Assignment not recorded', 'Without resource', 'Without coach', 'Without group',
     'Unlabelled entries are group lessons.', 'Unofficial demonstrator. This sheet is not an official planning.'])
     assert.notEqual(fr(key), key, `missing French translation for ${key}`)

@@ -123,7 +123,7 @@ test('the whole-week footer replaces the view-and-filters sentence in coach shee
   assert.equal(footer.includes('Only the current view and filters are printed.'), false)
 })
 
-test('no participant name, identifier or planning comment reaches the coach sheets', () => {
+test('no identifier or planning comment reaches the coach sheets; participants appear as labels only', () => {
   const withSecrets = [
     { ...A, participants: { state: 'listed', items: [{ skaterId: 'SKA-1', status: 'listed' }] }, comment: 'Planning note XYZ' },
     B, C
@@ -132,7 +132,6 @@ test('no participant name, identifier or planning comment reaches the coach shee
   const everything = sections.map(s => texts(renderSheet(doc, s, fr)).join(' ')).join(' ')
   assert.equal(everything.includes('XYZ'), false)
   assert.equal(everything.includes('SKA-1'), false)
-  for (const skater of bundle.skaters) assert.equal(everything.includes(skater.name), false)
 })
 
 test('the print menu opens on click, closes after a choice, on Escape and on outside clicks', () => {

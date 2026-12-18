@@ -110,10 +110,10 @@ test('a comment is shown as typed: it is never matched to a skater or parsed as 
   assert.equal(item.comment, 'Emma Dupont, SKA-1')
 })
 
-test('comments are not propagated into PDF exports at this stage', () => {
+test('printing reads no planning comment and no skater identifier', () => {
   const source = readFileSync(new URL('../print.js', import.meta.url), 'utf8')
-  // Printing reads no participant, skater or planning-comment field.
-  assert.ok(!/\.(comment|participants|skaterId|skaters)\b/.test(source))
+  // Participants reach the PDF only as display labels, through the roster names.
+  assert.ok(!/\.(comment|skaterId)\b/.test(source))
 })
 
 test('French labels for the new display states, English keys unchanged', () => {

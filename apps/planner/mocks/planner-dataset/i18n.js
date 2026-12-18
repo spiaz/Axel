@@ -93,7 +93,8 @@ const fr = {
     'Démonstrateur non officiel : ce document n’est pas un planning officiel.',
   'Only the current view and filters are printed.': 'Seules la vue et les filtres actuels sont imprimés.',
   'Cancelled activities are not shown.': 'Les activités annulées ne sont pas affichées.',
-  'Individual participants are not shown.': 'Aucun participant individuel n’est affiché.',
+  'Private-lesson participants are shown as first name and initial of the surname.':
+    'Les participants aux cours privés sont affichés sous la forme prénom et initiale du nom.',
   Autonomy: 'Autonomie', Resurfacing: 'Surfaçage', Unspecified: 'Non précisé',
   'Select an activity for details.': 'Sélectionnez une activité pour les détails.',
   'B = block window, A = activity times, B/A = mixed.': 'B = plage du bloc, A = horaires propres, B/A = mixte.',

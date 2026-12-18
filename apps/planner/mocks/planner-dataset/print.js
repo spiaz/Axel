@@ -1,7 +1,8 @@
 // Printable weekly sheet. It is built from the projected activities and the
 // filters on screen, so the output shows what the user sees, and it requests no
-// data. Cancelled activities are already removed by project(). Participants are
-// never included: the first version prints no individual skater.
+// data. Cancelled activities are already removed by project(). Private-lesson
+// participants appear only as display labels ("Prénom N."); identifiers and
+// planning comments are never printed.
 //
 // Layout rules, kept in print CSS (see styles.css, prefixed ps-):
 // - one table per lane, so the lane title and day headers repeat on every page;
@@ -9,7 +10,7 @@
 // - class names carry the ps- prefix, so global screen rules cannot apply.
 import { plusDays } from './contract.js'
 import { time } from './editor.js'
-import { filterItems, lanesFor } from './consultation.js'
+import { cpParticipantsText, filterItems, lanesFor } from './consultation.js'
 
 const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups' }
 const missing = { absent: 'Assignment not recorded', unknown: 'Assignment not recorded', invalid: 'Invalid in source' }
@@ -23,8 +24,9 @@ function assigned(entry, names, own, t) {
 }
 
 // Group lessons carry no label: the unlabelled entry is the group lesson.
-function labelOf(item, t) {
-  if (item.type === 'cp') return 'CP'
+// A private lesson names its participants: "CP · Alice M., ?".
+function labelOf(item, t, skaters) {
+  if (item.type === 'cp') return 'CP · ' + cpParticipantsText(item, skaters, t)
   if (item.type === 'autonomy') return 'AUT'
   if (item.type === 'group_or_off_ice') return item.subtype ? t(item.subtype).replace(/_/g, ' ') : ''
   return t(item.label)
@@ -45,6 +47,8 @@ function dateRange(start, end, locale, t) {
 // Builds the printable structure. Pure: it never mutates its inputs.
 export function sheetModel(input, t, dayLabel) {
   const { week, all, options, lists, resources, dirty, printedAt, locale } = input
+  // Without a roster, identified participants read "Unknown skater": nothing leaks.
+  const skaters = lists.skaters ?? new Map()
   const view = options.view
   const items = filterItems(all, options.filters)
   const lanes = lanesFor(items, options, resources).filter(([, entries]) => entries.length)
@@ -56,11 +60,13 @@ export function sheetModel(input, t, dayLabel) {
     const merged = new Map()
     for (const item of entries.filter(a => a.day === day).sort((x, y) => (x.span?.start ?? Infinity) - (y.span?.start ?? Infinity))) {
       const resource = view === 'resources' ? '' : lists.resources.get(item.resource) ?? t('Unresolved')
-      const label = labelOf(item, t)
+      const label = labelOf(item, t, skaters)
       const alternative = Boolean(item.block.alternate)
       const uncertain = item.uncertainties.length > 0
       const when = item.span ? time(item.span.start) + '–' + time(item.span.end) : t('Time unknown')
-      const key = [when, label, resource, alternative, uncertain].join('|')
+      // A private lesson is never merged: each keeps its own participants and coach.
+      const key = item.type === 'cp' ? 'cp#' + entries.indexOf(item)
+        : [when, label, resource, alternative, uncertain].join('|')
       const groups = assigned(item.groups, lists.groups, view === 'groups' ? laneId : undefined, t)
       const coaches = assigned(item.coaches, lists.coaches, view === 'coaches' ? laneId : undefined, t)
       // Groups and coaches read as "groups — coaches"; the legend in the footer explains the order.
@@ -177,7 +183,7 @@ export function renderSheet(document, model, t) {
     t('Unlabelled entries are group lessons.'),
     model.coach ? t('This sheet covers the whole week for one coach.') : t('Only the current view and filters are printed.'),
     t('Cancelled activities are not shown.'),
-    t('Individual participants are not shown.'),
+    t('Private-lesson participants are shown as first name and initial of the surname.'),
     t('Observed schedules do not confirm allocations or availability.')
   ].join(' · '), 'ps-foot'))
   return sheet

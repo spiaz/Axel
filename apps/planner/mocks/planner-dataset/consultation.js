@@ -54,6 +54,16 @@ export function cpLabel(item, names, t) {
   return '?'
 }
 
+// Printable private-lesson label: identified participants, an explicit free slot or "?".
+// Unlike cpLabel, the planning comment is never used: it is not a participant.
+export function cpParticipantsText(item, names, t) {
+  const entry = item.participants
+  if (entry.state !== 'listed') return '?'
+  if (entry.items.some(p => p.skaterId !== null)) return participantsSummary(entry, names, t)
+  if (entry.items.some(p => p.skaterId === null && p.status === 'free')) return t('Free')
+  return '?'
+}
+
 export function cpHeading(item, names, t) {
   return 'CP · ' + cpLabel(item, names, t)
 }
