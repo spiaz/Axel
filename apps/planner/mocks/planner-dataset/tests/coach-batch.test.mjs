@@ -183,5 +183,10 @@ test('the print menu opens on click, closes after a choice, on Escape and on out
   menu.element.dispatch('keydown', { key: 'ArrowDown' })
   assert.equal(document.activeElement.textContent, 'Second', 'arrow keys move between actions')
   menu.notify('No active coach this week.')
-  assert.equal(menu.element.children[2].textContent, 'No active coach this week.')
+  // A warning: icon and text, a status role, and the kind is also said in words (the icon is hidden).
+  const status = menu.element.children[2]
+  assert.match(status.className, /notice notice-warning/)
+  assert.equal(status.attributes?.role ?? status.role, 'status')
+  assert.equal(status.children[1].textContent, 'No active coach this week.')
+  assert.equal(status.children[0].attributes?.['aria-hidden'] ?? status.children[0]['aria-hidden'], 'true')
 })

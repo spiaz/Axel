@@ -265,19 +265,25 @@ test('the picker filters as you type, keeps selections across searches and remov
   const search = dialog.nodes().find(n => n.type === 'search')
   const chosen = () => dialog.nodes().filter(n => n.className === 'roster-chosen').flatMap(n => n.children).map(n => n.textContent)
   const results = () => dialog.nodes().filter(n => n.className === 'roster-results').flatMap(n => n.children)
-  const pressed = name => results().find(n => n.textContent === name)?.['aria-pressed']
+  // A selected result reads "name · Sélectionné": compare the name part.
+  const labelOf = n => n.textContent.split(' · ')[0]
+  const pressed = name => results().find(n => labelOf(n) === name)?.['aria-pressed']
 
   search.value = 'e'
   search.input()
-  assert.ok(results().some(n => n.textContent === 'Léa D.'), 'a first letter already filters')
+  assert.ok(results().some(n => labelOf(n) === 'Léa D.'), 'a first letter already filters')
   search.value = 'em'
   search.input()
-  assert.deepEqual(results().map(n => n.textContent), ['Émilie R.', 'Emma D.'])
-  results().find(n => n.textContent === 'Emma D.').click()
+  assert.deepEqual(results().map(labelOf), ['Émilie R.', 'Emma D.'])
+  results().find(n => labelOf(n) === 'Emma D.').click()
   assert.equal(pressed('Emma D.'), 'true')
+  // The selection is also said in words: the group title counts it, the result says "Selected".
+  // The activity already had one participant, so the count is two after this choice.
+  assert.ok(dialog.nodes().some(n => n.textContent === 'Selected participants (2)'))
+  assert.ok(results().some(n => n.textContent.endsWith(' · Selected')))
   search.value = 'le'
   search.input()
-  results().find(n => n.textContent === 'Léa D.').click()
+  results().find(n => labelOf(n) === 'Léa D.').click()
   search.value = 'anne'
   search.input()
   // The participant already assigned to this activity stays selected, shown as unknown since it is not in this roster.

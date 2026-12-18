@@ -533,3 +533,33 @@ Rules of the coach document:
 The menu works with mouse, keyboard (Arrow keys, Escape) and touch. It closes after a choice, on an outside click or with Escape.
 
 Verification: automated tests on synthetic data only (`tests/coach-batch.test.mjs`, `tests/coach-batch-view.test.mjs`). Private-lesson participant labels: `tests/cp-participants-print.test.mjs`. Page breaks and the number of pages on paper are not measured here; they need a local print check in a browser.
+
+## Visual feedback: colours, tooltips and messages (D27a)
+
+- **One colour source.** Every resource tone is defined once, as a CSS variable block at the top of
+  `styles.css` (`--tone-<name>-bg`, `-text`, `-accent`). Tiles, tooltips, the roster and the print
+  sheet all read it. The palette values are the previous ones.
+- **Dance and HG (V-70, validated 2026-12-17).** Resources whose name matches "danse" or "dance" are
+  purple; those matching "HG" or "hors-glace" are grey. Other resources keep their position colour.
+  Matching is by name, the only reference field that tells them apart. Qualification must check the
+  real list: a non-HG resource at the position of the grey shares that grey.
+- **PDF.** Each slot takes its resource tone (pastel background, coloured left border, dark text),
+  with `print-color-adjust: exact` so colours print. The alternating bands remain only as a fallback
+  for a slot without a tone. Text, alternative borders, uncertainty marks and the whole content are unchanged.
+- **Participant selector.** Selected participants sit on pale green with dark green text, a visible
+  border and a remove control. Results carry "Selected" when already chosen. Two titles give the count
+  of selected participants and the search results. Touch targets stay at 44 px.
+- **Structured tooltip.** One shared bubble (`tooltip.js`) replaces the native title of tiles. It opens on
+  mouse hover after 350 ms and on keyboard focus; touch and pen never open it. It shows the resource,
+  time and its source, type, activity count, alternatives, groups, coaches, participants, each private
+  lesson's coach and participants on their own line, planning comments as before, and uncertainties.
+  It closes on leave, Escape, a press (move or resize), scroll, resize and any re-render. It never
+  intercepts pointer events and is kept inside the window. It is hidden in print.
+- **Messages.** `notice.js` gives every status one shape: kind (info, success, warning, error), an icon
+  and a text. Errors use an alert role, others a status role. The "No active coach this week." message of
+  the PDF menu is a visible warning and stays until the next action.
+
+Verification: automated tests in `tests/visual-feedback.test.mjs` and adapted tests in the existing files.
+Layout, colour rendering, tooltip placement, keyboard and touch behaviour and PDF colours on paper are
+not measured here; they need a browser check on desktop and mobile.
+

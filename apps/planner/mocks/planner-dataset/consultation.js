@@ -116,8 +116,19 @@ export function orderResources(resources) {
   return [...resources].sort((a, b) => rank(a.id) - rank(b.id))
 }
 
+// V-70 (validated 2026-12-17): dance resources are purple and off-ice (HG) resources grey.
+// Matching uses the resource name, the only reference field that tells them apart.
+// Every other resource keeps its position-based colour, so existing colours are stable.
+const fixedTones = [
+  { tone: 'purple', match: /danse|dance/i },
+  { tone: 'gray', match: /\bHG\b|hors[\s-]glace/i }
+]
+
 export function resourceStyles(resources) {
-  return new Map(resources.map(({ id }, index) => [id, palette[index % palette.length]]))
+  return new Map(resources.map((resource, index) => {
+    const fixed = fixedTones.find(rule => rule.match.test(resource.name ?? ''))
+    return [resource.id, fixed?.tone ?? palette[index % palette.length]]
+  }))
 }
 
 export function lanesFor(items, options, resources) {
