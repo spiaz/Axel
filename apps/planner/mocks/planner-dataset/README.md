@@ -432,8 +432,14 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
 - States the real status: "Draft" for working drafts, "Imported source, not a draft"
   otherwise. Unsaved changes are flagged.
 - Cancelled activities are not printed. Alternatives are marked "not confirmed".
-  CP activities are labelled CP. Times use the 24-hour format.
-- Individual participants are never printed, and the sheet requests no new data.
+  Times use the 24-hour format.
+- Private lessons (CP) print their participants as display labels, `CP · Emma D.`, with
+  the same `?` and `Libre` rules as the screen (V-61 / D26a). Each private lesson keeps its
+  own box, its own coach line and its own participants: private lessons are never merged,
+  so no participant is associated with another coach. Several participants are all printed,
+  and long lists wrap inside the cell without truncation or automatic reduction of the font.
+  The sheet requests no new data and uses only the labels already in the authorised projection.
+- Identifiers and planning comments are never printed. Full family names never reach the sheet.
 - One table per resource, coach or group. Its title and day headers repeat on every
   page. Rows may break across pages, entries do not, so pages are not left mostly empty.
 - Activities with the same time, label and resource merge into one box that lists each
@@ -489,7 +495,7 @@ A single word or an existing `Prénom N.` label is kept as it is.
   guillemets, `CP · « text »`, as typed. A comment is never parsed as an identity and is
   never matched against the reference. With an associated participant, the participant
   is shown and the comment stays in the detail panel and the tooltip.
-- Comments and participant names are not printed in the PDF sheet at this stage.
+- Planning comments are not printed in the PDF sheet.
 - Changing a label in the reference changes only the display name; assignments and
   identifiers are untouched.
 - Assisted, human-validated matching of existing comments with the skater reference is
@@ -520,10 +526,10 @@ Rules of the coach document:
 - Sections are sorted alphabetically by name. Two coaches with the same name are labelled with their identifiers.
 - An activity shared by several coaches appears once in each of their sections. Activities without an assigned coach are not printed, and no assignment is invented.
 - Each coach starts on a new page. Continuation pages repeat the coach, the seasonal code and the dates. The alternatives, uncertainties and draft or unsaved mentions follow the existing sheet.
-- No participant name or identifier and no planning comment is printed.
+- Private-lesson participants appear as display labels only (see "Printable weekly sheet"). No identifier and no planning comment is printed.
 - One print dialog opens for the whole document. Nothing is generated as individual files or as an archive.
 - With no active coach, the action prints nothing and shows "No active coach this week."
 
 The menu works with mouse, keyboard (Arrow keys, Escape) and touch. It closes after a choice, on an outside click or with Escape.
 
-Verification: automated tests on synthetic data only (`tests/coach-batch.test.mjs`, `tests/coach-batch-view.test.mjs`). Page breaks and the number of pages on paper are not measured here; they need a local print check in a browser.
+Verification: automated tests on synthetic data only (`tests/coach-batch.test.mjs`, `tests/coach-batch-view.test.mjs`). Private-lesson participant labels: `tests/cp-participants-print.test.mjs`. Page breaks and the number of pages on paper are not measured here; they need a local print check in a browser.
