@@ -139,7 +139,16 @@ export function renderSheet(document, model, t) {
     titleRow.append(title)
     const dayRow = element(document, 'tr')
     for (const day of model.days) dayRow.append(element(document, 'th', day, 'ps-day'))
-    thead.append(titleRow, dayRow)
+    // Coach sheets repeat the coach, the seasonal code and the dates on continuation pages.
+    const rows = [titleRow]
+    if (model.coach) {
+      const meta = element(document, 'th', [model.coach.label, model.title, model.period].join(' · '), 'ps-meta')
+      meta.colSpan = 7
+      const metaRow = element(document, 'tr')
+      metaRow.append(meta)
+      rows.push(metaRow)
+    }
+    thead.append(...rows, dayRow)
     table.append(thead)
     const tbody = element(document, 'tbody')
     const row = element(document, 'tr')
@@ -166,7 +175,7 @@ export function renderSheet(document, model, t) {
   sheet.append(element(document, 'p', [
     t('Lines read: groups — coaches.'),
     t('Unlabelled entries are group lessons.'),
-    t('Only the current view and filters are printed.'),
+    model.coach ? t('This sheet covers the whole week for one coach.') : t('Only the current view and filters are printed.'),
     t('Cancelled activities are not shown.'),
     t('Individual participants are not shown.'),
     t('Observed schedules do not confirm allocations or availability.')
@@ -177,5 +186,45 @@ export function renderSheet(document, model, t) {
 // Renders into the print host, then opens the browser print dialog.
 export function printSheet(document, host, model, t) {
   host.replaceChildren(renderSheet(document, model, t))
+  globalThis.print()
+}
+
+// Active coaches of the week: at least one non-cancelled activity assigned to them
+// by identifier. Names only order and label the sections; identifiers decide membership.
+export function activeCoaches(all, names, locale) {
+  const ids = new Set()
+  for (const item of all) {
+    if (item.cancelled) continue
+    for (const id of item.coaches.ids) if (id !== null && id !== undefined) ids.add(id)
+  }
+  const sorted = [...ids]
+    .map(id => ({ id, name: names.get(id) ?? id }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const counts = new Map()
+  for (const coach of sorted) counts.set(coach.name, (counts.get(coach.name) ?? 0) + 1)
+  return sorted.map(coach => ({ ...coach, label: counts.get(coach.name) > 1 ? coach.name + ' (' + coach.id + ')' : coach.name }))
+}
+
+// One sheet per active coach, alphabetical. The whole week is the scope: day, view,
+// filters and zoom are not applied. Pure: inputs are never mutated.
+export function coachSheets(input, t, dayLabel) {
+  const { all, lists, options, locale } = input
+  const kept = all.filter(item => !item.cancelled)
+  return activeCoaches(kept, lists.coaches, locale).map(coach => {
+    const filters = Object.fromEntries(Object.keys(options.filters)
+      .map(key => [key, key === 'coaches' ? new Set([coach.id]) : new Set()]))
+    const model = sheetModel({ ...input, all: kept, options: { ...options, view: 'coaches', filters } }, t, dayLabel)
+    return { ...model, coach }
+  })
+}
+
+// Renders all coach sheets into the print host, each starting on a new page, then
+// opens the print dialog once.
+export function printCoachSheets(document, host, models, t) {
+  host.replaceChildren(...models.map((model, index) => {
+    const sheet = renderSheet(document, model, t)
+    if (index > 0) sheet.className = sheet.className + ' ps-break'
+    return sheet
+  }))
   globalThis.print()
 }

@@ -92,7 +92,8 @@ class Element {
 }
 
 function domFixture(t) {
-  globalThis.document = { createElement: tag => Object.assign(new Element(), { tag }) }
+  // The print menu listens for outside clicks on the document; the double provides the hook.
+  globalThis.document = { createElement: tag => Object.assign(new Element(), { tag }), addEventListener() {}, removeEventListener() {} }
   t.after(() => { delete globalThis.document })
   return { main: new Element(), dialog: new Element() }
 }
@@ -634,7 +635,7 @@ test('split form keeps participant choices blank until assigned and submits sepa
   assert.deepEqual(parts.map(p => p.coaches), [['COA-1'], []])
 })
 
-test('the print button renders the current week into the print host and opens the print dialog', t => {
+test('the print menu renders the current view into the print host and opens the print dialog once', t => {
   const { main, dialog } = domFixture(t)
   const host = new Element()
   const doc = document
@@ -649,6 +650,10 @@ test('the print button renders the current week into the print host and opens th
   assert.ok(trigger, 'print button is shown in the week header')
   assert.equal(printed, 0)
   trigger.click()
+  assert.equal(printed, 0, 'the button opens the menu first; nothing prints yet')
+  const current = main.nodes().find(n => n.textContent === 'Current view and filters')
+  assert.ok(current, 'the menu offers the current view and filters')
+  current.click()
   assert.equal(printed, 1)
   assert.ok(host.nodes().some(n => n.className === 'ps-sheet'))
   assert.ok(host.nodes().some(n => typeof n.textContent === 'string' && n.textContent.includes('Unsaved changes')))
