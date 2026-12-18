@@ -83,7 +83,7 @@ const fr = {
   'Block windows do not confirm individual durations.': 'Les plages des blocs ne confirment pas les durées individuelles.',
   'Individual duration is not confirmed.': 'Durée individuelle non confirmée.',
   'Group lesson': 'Cours collectif', 'Private lesson': 'Cours privé',
-  'Print or save as PDF': 'Imprimer ou enregistrer en PDF', Season: 'Saison', Printed: 'Imprimé le',
+  'Print or save as PDF': 'Imprimer ou enregistrer en PDF', 'Current view and filters': 'Vue et filtres actuels', 'All coaches of the week': 'Tous les formateurs de la semaine', 'No active coach this week.': 'Aucun formateur actif cette semaine.', 'This sheet covers the whole week for one coach.': 'Cette fiche couvre la semaine entière pour un formateur.', Season: 'Saison', Printed: 'Imprimé le',
   'Alternative, not confirmed': 'Alternative non confirmée',
   'Imported source': 'Source importée', 'Lines read: groups — coaches.': 'Lignes : groupes — formateurs.',
   From: 'Du', to: 'au', 'Assignment not recorded': 'Affectation non renseignée',

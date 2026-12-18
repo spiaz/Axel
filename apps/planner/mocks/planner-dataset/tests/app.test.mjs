@@ -58,6 +58,9 @@ function setup(t, stored = null) {
   globalThis.document = {
     documentElement: {},
     querySelector: selector => byQuery[selector] ?? null,
+    // The print menu listens for outside clicks on the document.
+    addEventListener() {},
+    removeEventListener() {},
     createElement: () => new Node()
   }
   const originalFetch = globalThis.fetch

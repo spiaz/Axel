@@ -505,3 +505,25 @@ optional copiedFrom references. Existing activity UUIDs are retained.
 Opening a file never upgrades it. Explicit save backs up the previous
 file before atomic replacement. Unsupported versions are refused. Use a
 version 3 capable editor to reopen a version 3 file.
+
+## PDF export: all coaches of the week (V-71, first shortcut)
+
+The "Print or save as PDF" button opens a menu with two actions:
+
+- **Current view and filters**: unchanged. It prints the screen as before.
+- **All coaches of the week**: one A4 landscape document with one section per active coach.
+
+Rules of the coach document:
+
+- The selected week is the exclusive scope. The selected day, view, filters and zoom are not applied and are not changed.
+- An active coach has at least one non-cancelled activity in the week. Membership is decided by stable identifiers; names only order and label the sections.
+- Sections are sorted alphabetically by name. Two coaches with the same name are labelled with their identifiers.
+- An activity shared by several coaches appears once in each of their sections. Activities without an assigned coach are not printed, and no assignment is invented.
+- Each coach starts on a new page. Continuation pages repeat the coach, the seasonal code and the dates. The alternatives, uncertainties and draft or unsaved mentions follow the existing sheet.
+- No participant name or identifier and no planning comment is printed.
+- One print dialog opens for the whole document. Nothing is generated as individual files or as an archive.
+- With no active coach, the action prints nothing and shows "No active coach this week."
+
+The menu works with mouse, keyboard (Arrow keys, Escape) and touch. It closes after a choice, on an outside click or with Escape.
+
+Verification: automated tests on synthetic data only (`tests/coach-batch.test.mjs`, `tests/coach-batch-view.test.mjs`). Page breaks and the number of pages on paper are not measured here; they need a local print check in a browser.

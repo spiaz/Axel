@@ -3,7 +3,8 @@ import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
 import { choices, cpAssociations, cpHeading, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
 import { project, tracks } from './adapter.js'
-import { printSheet, sheetModel } from './print.js'
+import { coachSheets, printCoachSheets, printSheet, sheetModel } from './print.js'
+import { printMenu } from './print-menu.js'
 
 // The preview has a single active language, set on each full render.
 let language = 'fr'
@@ -513,10 +514,6 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone),
     element('div', '', 'push'))
   if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
-  bar.append(button(t('Print or save as PDF'), () => printSheet(document, document.getElementById('print-sheet'),
-    sheetModel({ week, season: bundle.season, timezone: bundle.timezone, all, options, lists: ctx.lists, resources,
-      dirty: Boolean(state.editor?.dirty), locale: language === 'fr' ? 'fr-CH' : 'en-GB', printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB',
-        { timeZone: bundle.timezone }) }, t, day => dayLabel(week, day)), t)))
   if (index.weeks.length > 2) {
     const select = element('select')
     select.setAttribute('aria-label', t('Week'))
@@ -537,6 +534,26 @@ export function show(state, main, dialog, navigate, render = () => {}) {
       bar.append(button(t('Week') + ' ' + entry.code, () => navigate(entry.code, day),
         entry.code === week.code ? 'primary' : ''))
   }
+  // Print menu, last in the bar: its position does not depend on the week selector,
+  // the draft tag or the view (see V-72). Both actions read the same projection.
+  const dayName = day => dayLabel(week, day)
+  const printInput = () => ({ week, season: bundle.season, timezone: bundle.timezone, all, options,
+    lists: ctx.lists, resources, dirty: Boolean(state.editor?.dirty),
+    locale: language === 'fr' ? 'fr-CH' : 'en-GB',
+    printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB', { timeZone: bundle.timezone }) })
+  const pdfMenu = printMenu(document, {
+    label: t('Print or save as PDF'),
+    items: [
+      { label: t('Current view and filters'), run: () => printSheet(document, document.getElementById('print-sheet'),
+        sheetModel(printInput(), t, dayName), t) },
+      { label: t('All coaches of the week'), run: () => {
+        const sections = coachSheets(printInput(), t, dayName)
+        if (!sections.length) return pdfMenu.notify(t('No active coach this week.'))
+        printCoachSheets(document, document.getElementById('print-sheet'), sections, t)
+      } }
+    ]
+  })
+  bar.append(pdfMenu.element)
   const counts = element('section', '', 'panel fidelity')
   if (!s) counts.append(element('b', t('No imported source for this week.')))
   else counts.append(element('b', t('Source fidelity')),
