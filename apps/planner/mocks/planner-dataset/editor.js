@@ -153,17 +153,25 @@ export function openForm(dialog, state, action, item) {
     search.setAttribute('aria-label', t('Search a skater'))
     const status = node('p')
     status.setAttribute('role', 'status')
+    // Two named groups: what is selected (with its count) and what the search found.
+    // Selection is also said in words, so it never relies on the green colour alone.
+    const chosenTitle = node('p')
+    chosenTitle.className = 'roster-title'
     const chosen = node('div')
     chosen.className = 'roster-chosen'
+    const resultsTitle = node('p')
+    resultsTitle.className = 'roster-title'
+    resultsTitle.textContent = t('Search results')
     const results = node('div')
     results.className = 'roster-results'
-    box.append(search, status, chosen, results)
+    box.append(search, status, chosenTitle, chosen, resultsTitle, results)
     if (items.some(p => p.skaterId === null)) box.append(node('p', t('Unidentified entries of this activity are replaced by the selection.')))
 
     const toggle = (id, name) => selected.has(id) ? selected.delete(id) : selected.set(id, name)
     function draw() {
       const query = search.value
       const matches = searchRoster(roster, query)
+      chosenTitle.textContent = t('Selected participants') + ' (' + selected.size + ')'
       chosen.replaceChildren(...[...selected].map(([id, name]) => {
         const remove = node('button', withId(name, id) + ' ×')
         remove.type = 'button'
@@ -172,9 +180,10 @@ export function openForm(dialog, state, action, item) {
         return remove
       }))
       results.replaceChildren(...matches.slice(0, RESULT_LIMIT).map(entry => {
-        const option = node('button', withId(entry.name, entry.id))
+        const picked = selected.has(entry.id)
+        const option = node('button', withId(entry.name, entry.id) + (picked ? ' · ' + t('Selected') : ''))
         option.type = 'button'
-        option.setAttribute('aria-pressed', String(selected.has(entry.id)))
+        option.setAttribute('aria-pressed', String(picked))
         option.addEventListener('click', () => { toggle(entry.id, entry.name); draw() })
         return option
       }))

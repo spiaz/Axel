@@ -288,14 +288,28 @@ test('a line reads groups — coaches without repeated prefixes, and a missing s
   assert.ok(third.lines[0].startsWith('Affectation non renseignée — '))
 })
 
-test('successive slots in one cell alternate a band class', () => {
+test('successive slots without a tone alternate a band class (fallback)', () => {
+  // Every listed resource has a tone, so the fallback is exercised on the model directly.
   const resource = bundle.resources[0].id
   const items = [at(420, 480, { resource }), at(480, 540, { resource }), at(540, 600, { resource })]
   const model = sheetModel(input(items), fr, dayLabel)
+  const cell = model.lanes[0].cells[2]
+  assert.equal(cell.length, 3)
+  for (const box of cell) box.tone = null
   const tables = tablesOf(rendered(model, fr))
   const body = tables[0].children.find(node => node.tag === 'tbody').children[0].children
   const classes = body[2].children.filter(node => node.className?.startsWith('ps-entry')).map(node => node.className)
   assert.deepEqual(classes, ['ps-entry ps-band-a', 'ps-entry ps-band-b', 'ps-entry ps-band-a'])
+})
+
+test('a resource tone colours its slots in the sheet instead of the alternating bands', () => {
+  const resource = bundle.resources[0].id
+  const model = sheetModel(input([at(420, 480, { resource })]), fr, dayLabel)
+  const tables = tablesOf(rendered(model, fr))
+  const body = tables[0].children.find(node => node.tag === 'tbody').children[0].children
+  const entry = body[2].children.find(node => node.className?.startsWith('ps-entry'))
+  assert.match(entry.className, /ps-tone-[a-z]+/)
+  assert.equal(entry.className.includes('ps-band'), false)
 })
 
 test('the unofficial mention is in the body, for browsers without margin boxes, and the legend explains the line order', () => {

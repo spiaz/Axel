@@ -1,7 +1,8 @@
 import { gestures } from './gestures.js'
 import { openForm, operationForm, weekForm } from './editor.js'
 import { translate } from './i18n.js'
-import { choices, cpAssociations, cpHeading, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
+import { choices, cpAssociations, cpHeading, cpParticipantsText, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
+import { attachTooltip, hideTooltip } from './tooltip.js'
 import { project, tracks } from './adapter.js'
 import { coachSheets, printCoachSheets, printSheet, sheetModel } from './print.js'
 import { printMenu } from './print-menu.js'
@@ -208,7 +209,7 @@ function aggregateContent(tile, members, groups, coaches, skaters, short, detail
   const warnings = unique(members.flatMap(a => a.uncertainties.map(u => t(u.code))))
   const badge = (warnings ? '? ' : '') + '×' + members.length
   const summary = [types, groupNames].filter(Boolean).join(' · ')
-  tile.title = [members.length + ' ' + t('activities'), block.alternate && t('Alternative'), range(span),
+  const description = [members.length + ' ' + t('activities'), block.alternate && t('Alternative'), range(span),
     inherited && t('Block window') + ' · ' + t('Individual duration is not confirmed.'),
     inherited < members.length && t('Activity times'), types, groupNames && t('Groups') + ': ' + groupNames,
     coachNames && t('Coaches') + ': ' + coachNames, perActivity.join(' ; '), warnings].filter(Boolean).join(' · ')
@@ -230,6 +231,42 @@ function aggregateContent(tile, members, groups, coaches, skaters, short, detail
       tile.style.height = Math.max(68, 10 + 18 * rows) + 'px'
     }
   }
+  return description
+}
+
+// Tooltip rows of a tile or an untimed entry: each piece of information on its own line.
+// Private-lesson participants appear as labels; each coach and participant pair is kept
+// as it is recorded, and nothing is shown for an empty field.
+function tileRows(members, lists) {
+  const first = members[0]
+  const rows = []
+  const add = (label, text) => { if (text) rows.push([label, text]) }
+  const idsOf = key => [...new Set(members.flatMap(a => a[key].ids))]
+  const namesOf = (key, refs) => idsOf(key).map(id => refs.get(id) ?? t('Unresolved')).join(', ')
+  const inherited = members.filter(a => a.timeSource === 'block').length
+  add(t('Resource'), lists.resources.get(first.resource))
+  add(t('Time'), first.span ? range(first.span) : t('Time unknown'))
+  if (inherited) add(t('Block window'), inherited === members.length
+    ? t('Individual duration is not confirmed.') : t('Activity times'))
+  else add(t('Time source'), t('Activity times'))
+  add(t('Type'), [...new Set(members.map(a => a.type === 'cp' ? 'CP' : a.type === 'autonomy' ? 'AUT' : t(a.label)))].join(', '))
+  add(t('Activities'), members.length > 1 ? String(members.length) : '')
+  if (first.block.alternate) add(t('Alternative'), t('Alternative, not confirmed'))
+  add(t('Groups'), namesOf('groups', lists.groups))
+  add(t('Coaches'), namesOf('coaches', lists.coaches))
+  const privateLessons = members.filter(a => a.type === 'cp')
+  if (members.length === 1 && privateLessons.length) {
+    add(t('Participants'), cpParticipantsText(first, lists.skaters, t))
+  } else for (const lesson of privateLessons) {
+    // One line per private lesson: its own coach, then its own participants.
+    const coaches = stateText(lesson.coaches, lists.coaches)
+    add(t('Participants'), [coaches, cpParticipantsText(lesson, lists.skaters, t)].filter(Boolean).join(' : '))
+  }
+  for (const lesson of privateLessons) add(t('Planning comment'), lesson.comment)
+  const uncertain = [...new Set(members.flatMap(a => a.uncertainties.map(u => t(u.code))))]
+  add(t('Uncertainties'), uncertain.join(', '))
+  add(t('Change'), [...new Set(members.map(a => a.change).filter(Boolean).map(change => t(change)))].join(', '))
+  return rows
 }
 
 // Assignment line of a single tile. A group is not relevant to a private lesson when
@@ -252,7 +289,7 @@ function singleContent(tile, item, groups, coaches, skaters, short) {
     (item.block.size > 1 ? t('Shared') + ' ' + item.block.id + ' · ' : '') + kindText(item, skaters)
   const inherited = item.timeSource === 'block'
   const timeHint = timing(item) + (inherited ? ' · ' + t('Individual duration is not confirmed.') : '')
-  tile.title = [heading, timeHint, groupNames, coachNames, ...item.uncertainties.map(u => t(u.code)),
+  const description = [heading, timeHint, groupNames, coachNames, ...item.uncertainties.map(u => t(u.code)),
     item.comment && t('Planning comment') + ': ' + item.comment].filter(Boolean).join(' · ')
   if (short) {
     tile.className += ' short'
@@ -262,6 +299,7 @@ function singleContent(tile, item, groups, coaches, skaters, short) {
       element('b', (item.uncertainties.length ? '? ' : '') + heading),
       element('span', assignmentText(item, groupNames, coachNames)))
   }
+  return description
 }
 
 const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups', types: 'Types' }
@@ -357,7 +395,7 @@ function laneLabel(ctx, id) {
   return side
 }
 
-function activityButton(ctx, members, weekly = false) {
+function activityButton(ctx, members, weekly = false, hints = []) {
   const first = members[0]
   const { options, colors, lists, open } = ctx
   const resource = lists.resources.get(first.resource)
@@ -365,23 +403,26 @@ function activityButton(ctx, members, weekly = false) {
     (first.block.alternate ? ' alternate' : '')
   const tile = button('', () => open(members), css)
   const short = !weekly && (first.span.end - first.span.start) * options.zoom < 100
-  if (members.length > 1) aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short, !weekly && !short)
-  else singleContent(tile, first, lists.groups, lists.coaches, lists.skaters, short)
+  let description = members.length > 1
+    ? aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short, !weekly && !short)
+    : singleContent(tile, first, lists.groups, lists.coaches, lists.skaters, short)
   if (options.view !== 'resources') {
-    tile.title = resource + ' · ' + tile.title
+    description = resource + ' · ' + description
     if (!short) tile.append(element('span', resource, 'venue'))
   }
   if (members.some(a => a.uncertainties.length || a.participants.items.some(p => p.status === 'ambiguous'))) {
     tile.className += ' uncertain'
     if (short) tile.append(element('b', '?', 'flag'))
-    tile.title = '? · ' + tile.title
+    description = '? · ' + description
   }
   for (const change of new Set(members.map(a => a.change).filter(Boolean))) {
     tile.className += ' changed'
-    tile.title = t(change) + ' · ' + tile.title
+    description = t(change) + ' · ' + description
     tile.append(element('b', change === 'Created' ? '+' : '✎', 'edit-mark'))
   }
-  tile.setAttribute('aria-label', tile.title)
+  // The accessible name is the description; the visible help is the structured tooltip.
+  tile.setAttribute('aria-label', [description, ...hints.map(([label, text]) => label + ' : ' + text)].join(' · '))
+  attachTooltip(document, tile, { tone: ctx.colors.get(first.resource), rows: [...tileRows(members, lists), ...hints] })
   return tile
 }
 
@@ -391,8 +432,9 @@ function untimed(ctx, item) {
   const entry = button(label, () => ctx.open([item]), 'untimed')
   const assignments = [stateText(item.groups, ctx.lists.groups), stateText(item.coaches, ctx.lists.coaches)].join(' · ')
   entry.append(element('span', assignments))
-  entry.title = [label, ctx.lists.resources.get(item.resource), assignments].join(' · ')
+  entry.setAttribute('aria-label', [label, ctx.lists.resources.get(item.resource), assignments].join(' · '))
   if (ctx.options.view !== 'resources') entry.append(element('span', ctx.lists.resources.get(item.resource)))
+  attachTooltip(document, entry, { tone: ctx.colors.get(item.resource), rows: tileRows([item], ctx.lists) })
   return entry
 }
 
@@ -435,18 +477,21 @@ function timeline(ctx) {
       // A track grows only for the tiles that need more height; other tracks keep 74 px.
       let trackHeight = 74
       for (const { span, members } of row) {
-        const tile = activityButton(ctx, members)
+        // Movement hints are rows of the structured tooltip, never a native title.
+        const item = editable ? (members.length === 1 ? members[0] : members.find(a => a.id === ctx.editor.selected)) : null
+        const hints = []
+        if (editable && item && members.length > 1) hints.push([t('Selected'), '#' + (members.indexOf(item) + 1)])
+        if (editable && !item) hints.push([t('Move or resize'), t('Select an activity in details before dragging.')])
+        const tile = activityButton(ctx, members, false, hints)
         tile.style.left = offset(span.start) + 'px'
         tile.style.width = (offset(span.end) - offset(span.start)) + 'px'
         trackHeight = Math.max(trackHeight, (parseFloat(tile.style.height) || 0) + 6)
         if (editable) {
-          const item = members.length === 1 ? members[0] : members.find(a => a.id === ctx.editor.selected)
           if (item) {
             targets.set(tile, { item, id, rows })
             tile.className += ' movable'
             if (members.length > 1) {
               tile.className += ' selected-member'
-              tile.title = t('Selected') + ' #' + (members.indexOf(item) + 1) + ' · ' + tile.title
               tile.append(element('b', '#' + (members.indexOf(item) + 1), 'member-number'))
             }
             for (const edge of ['start', 'end']) {
@@ -454,7 +499,7 @@ function timeline(ctx) {
               handle.setAttribute('data-edge', edge)
               tile.append(handle)
             }
-          } else tile.title += ' · ' + t('Select an activity in details before dragging.')
+          }
         }
         track.append(tile)
       }
@@ -496,6 +541,7 @@ function weeklyBoard(ctx, goDay) {
 
 export function show(state, main, dialog, navigate, render = () => {}) {
   const { index, bundle, day, options = preferences(), resources = bundle.resources } = state
+  hideTooltip(document)
   language = state.language ?? 'fr'
   const week = bundle.week
   const all = project(bundle)

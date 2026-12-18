@@ -10,7 +10,7 @@
 // - class names carry the ps- prefix, so global screen rules cannot apply.
 import { plusDays } from './contract.js'
 import { time } from './editor.js'
-import { cpParticipantsText, filterItems, lanesFor } from './consultation.js'
+import { cpParticipantsText, filterItems, lanesFor, resourceStyles } from './consultation.js'
 
 const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups' }
 const missing = { absent: 'Assignment not recorded', unknown: 'Assignment not recorded', invalid: 'Invalid in source' }
@@ -53,6 +53,8 @@ export function sheetModel(input, t, dayLabel) {
   const items = filterItems(all, options.filters)
   const lanes = lanesFor(items, options, resources).filter(([, entries]) => entries.length)
   const days = [0, 1, 2, 3, 4, 5, 6]
+  // Same tone as the screen: resource colour, read from the shared palette.
+  const colors = resourceStyles(input.resources ?? [])
 
   // Entries with the same time, label, resource and flags merge into one box that
   // lists each activity's assignment line. Different times never merge.
@@ -71,7 +73,7 @@ export function sheetModel(input, t, dayLabel) {
       const coaches = assigned(item.coaches, lists.coaches, view === 'coaches' ? laneId : undefined, t)
       // Groups and coaches read as "groups — coaches"; the legend in the footer explains the order.
       const line = groups && coaches ? groups + ' — ' + coaches : groups || coaches
-      if (!merged.has(key)) merged.set(key, { time: when, label, resource, alternative, uncertain, count: 0, lines: [] })
+      if (!merged.has(key)) merged.set(key, { time: when, label, resource, tone: colors.get(item.resource) ?? null, alternative, uncertain, count: 0, lines: [] })
       const box = merged.get(key)
       box.count += 1
       if (line && !box.lines.includes(line)) box.lines.push(line)
@@ -162,7 +164,9 @@ export function renderSheet(document, model, t) {
       const td = element(document, 'td')
       for (const [index, box] of cell.entries()) {
         // Successive slots alternate a light band, readable in greyscale print too.
-        const css = ['ps-entry', index % 2 ? 'ps-band-b' : 'ps-band-a', box.alternative && 'ps-alt'].filter(Boolean).join(' ')
+        // A resource tone replaces the alternating bands; the text stays dark and readable in greyscale.
+        const band = box.tone ? 'ps-tone-' + box.tone : index % 2 ? 'ps-band-b' : 'ps-band-a'
+        const css = ['ps-entry', band, box.alternative && 'ps-alt'].filter(Boolean).join(' ')
         const entry = element(document, 'div', '', css)
         const heading = [box.time, box.label, box.uncertain && '?', box.count > 1 && '×' + box.count].filter(Boolean).join(' · ')
         entry.append(element(document, 'b', heading))

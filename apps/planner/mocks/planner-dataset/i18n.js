@@ -73,6 +73,8 @@ const fr = {
   'Not provided': 'Non renseigné', Unknown: 'Inconnu', 'None assigned': 'Aucune affectation',
   'Invalid in source': 'Invalide dans la source', Unresolved: 'Non résolu',
   'None recorded': 'Aucun', 'Free slot': 'Créneau libre', Free: 'Libre', 'Unknown skater': 'Patineur inconnu',
+  'Search results': 'Résultats de recherche', 'Selected participants': 'Participants sélectionnés', Selected: 'Sélectionné',
+  Resource: 'Ressource', Time: 'Horaire', 'Time source': 'Source des horaires', Activities: 'Activités', Change: 'Modification',
   'Search a skater': 'Rechercher un patineur', 'Type a name to find a skater.': 'Saisissez un nom pour trouver un patineur.',
   'Refine the search': 'affinez la recherche', results: 'résultats', Remove: 'Retirer',
   'No result': 'Aucun résultat', 'One result': '1 résultat',

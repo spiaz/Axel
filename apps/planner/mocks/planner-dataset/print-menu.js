@@ -1,6 +1,8 @@
 // A button that opens a short menu of print actions. Works with mouse, keyboard
 // and touch. It closes after a choice, on an outside click, or with Escape.
 // Callers pass labels and handlers only; no data is read here.
+import { fillNotice } from './notice.js'
+
 export function printMenu(document, { label, items }) {
   const wrap = document.createElement('div')
   wrap.className = 'print-menu'
@@ -44,7 +46,14 @@ export function printMenu(document, { label, items }) {
     options[0]?.focus()
   }
 
-  toggle.addEventListener('click', () => (list.hidden ? open() : close()))
+  // A message from the previous choice is cleared when the menu opens again.
+  toggle.addEventListener('click', () => {
+    if (list.hidden) {
+      status.textContent = ''
+      status.className = 'print-menu-status'
+      open()
+    } else close()
+  })
 
   wrap.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
@@ -74,8 +83,7 @@ export function printMenu(document, { label, items }) {
   wrap.append(toggle, list, status)
   return {
     element: wrap,
-    notify: text => {
-      status.textContent = text
-    }
+    // Warnings stay visible until the next action: they explain why nothing was printed.
+    notify: (text, kind = 'warning') => fillNotice(document, status, { kind, text, base: 'print-menu-status notice' })
   }
 }
