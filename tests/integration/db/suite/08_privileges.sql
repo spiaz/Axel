@@ -16,7 +16,7 @@ SELECT axel_test.ok('roles: no runtime role owns an object',
 CREATE TEMP VIEW axel_tables AS
   SELECT c.oid, c.relname::text AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname = 'axel' AND c.relkind IN ('r', 'p');
-SELECT axel_test.eq('privileges: the matrix covers the 41 tables', (SELECT count(*)::int FROM axel_tables), 41);
+SELECT axel_test.eq('privileges: the matrix covers the 42 tables', (SELECT count(*)::int FROM axel_tables), 42);
 SELECT axel_test.ok('privileges: no TRUNCATE, REFERENCES or TRIGGER for runtime roles',
   NOT EXISTS (SELECT 1 FROM axel_tables t CROSS JOIN unnest(ARRAY['axel_app', 'axel_import']) AS r
               WHERE has_table_privilege(r, t.oid, 'TRUNCATE, REFERENCES, TRIGGER')));
@@ -29,9 +29,9 @@ SELECT axel_test.ok_query('privileges: no MAINTAIN for runtime roles, directly o
 WHERE current_setting('server_version_num')::int >= 170000;
 SELECT axel_test.report('INFO', 'privileges: MAINTAIN is not checked', 'the privilege does not exist before PostgreSQL 17')
 WHERE current_setting('server_version_num')::int < 170000;
-SELECT axel_test.ok('privileges: runtime roles read every table',
+SELECT axel_test.ok('privileges: runtime roles read every table except person',
   NOT EXISTS (SELECT 1 FROM axel_tables t CROSS JOIN unnest(ARRAY['axel_app', 'axel_import']) AS r
-              WHERE NOT has_any_column_privilege(r, t.oid, 'SELECT')));
+              WHERE has_any_column_privilege(r, t.oid, 'SELECT') IS DISTINCT FROM (t.name <> 'person')));
 SELECT axel_test.eq('privileges: tables axel_app may delete from',
   (SELECT array_agg(name ORDER BY name) FROM axel_tables WHERE has_table_privilege('axel_app', oid, 'DELETE')),
   ARRAY['activity_coach', 'activity_group', 'activity_participant', 'activity_version', 'edit_workspace', 'workspace_command']);

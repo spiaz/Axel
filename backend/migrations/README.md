@@ -1,6 +1,6 @@
 # Axel schema migrations
 
-Initial relational schema of logical model v0.3: 41 business entities in schema
+Logical model v0.3 plus the M11 person extension: 42 business entities in schema
 `axel`, 4 views, and their constraints, triggers, indexes, non-personal seeds and
 privileges. The migrations store and guard planning data. They do not perform
 Apply or Save: the backend command layer is a later step (see
@@ -19,6 +19,7 @@ Apply or Save: the backend command layer is a later step (see
 | `M08_authorisation` | role, permission, role_permission, access_grant |
 | `M09_workspace_audit` | retention_policy, edit_workspace, workspace_command, command_log |
 | `M10_views_guards` | views, immutability and append-only triggers, runtime privileges |
+| `M11_person` | optional organisation-scoped identity links, owner only |
 
 Each `Mnn_*.up.sql` has a reverse `Mnn_*.down.sql`. The table-by-table
 correspondence with the logical model is in
@@ -53,7 +54,7 @@ migration in `axel_migration.schema_migration` with the SHA-256 of its up file.
 
 ```sh
 export AXEL_PSQL='psql -X -h 127.0.0.1 -p 55433 -U axel -d axel'   # or: docker exec -i <container> psql -X -U axel -d axel
-AXEL_ENVIRONMENT=local_test backend/migrations/migrate.sh up       # first run: marks the target, then applies M01..M10
+AXEL_ENVIRONMENT=local_test backend/migrations/migrate.sh up       # first run: marks the target, then applies M01..M11
 backend/migrations/migrate.sh status                              # applied versions
 backend/migrations/migrate.sh verify                              # stored checksums against the files
 backend/migrations/migrate.sh up M05                              # apply up to M05
@@ -124,7 +125,7 @@ in order:
 
 1. Target identification (below). It stops at the first doubt.
 2. Bootstrap of the `local_test` marker and a catalog snapshot.
-3. For each migration M01 to M10: apply, run the step checks, snapshot, revert,
+3. For each migration M01 to M11: apply, run the step checks, snapshot, revert,
    compare with the previous snapshot, re-apply, compare again, verify checksums.
 4. Full reverse, compared with the initial catalog.
 5. Full forward. Functional suites (`tests/integration/db/suite/`, each in a
@@ -177,3 +178,5 @@ locally (`--pull never`). It removes the container at exit. If no
 
 If a run stops halfway, the state stays in place for inspection.
 `make reset-test` recreates the disposable volume.
+
+See the [person extension and hosting checks](../docs/identity-rollout.md) before staging an upgrade.

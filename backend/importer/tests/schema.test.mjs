@@ -40,7 +40,8 @@ const planned = { ...Object.fromEntries(Object.entries(TABLES).map(([name, colum
   ...Object.fromEntries(Object.entries(context.archival).map(([name, rows]) => [name, Object.keys(rows[0])])) }
 
 test('every planned table and column exists in the qualified schema', () => {
-  assert.equal(schema.size, 41)
+  assert.equal(schema.size, 42)
+  assert.ok(schema.has('person') && !Object.hasOwn(planned, 'person'))
   assert.equal(Object.keys(TABLES).length, 27)
   assert.deepEqual(Object.keys(context.plan.tables).sort(), Object.keys(TABLES).sort())
   for (const [table, columns] of Object.entries(planned)) {
