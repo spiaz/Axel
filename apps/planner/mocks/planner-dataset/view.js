@@ -113,6 +113,30 @@ function details(dialog, state, members) {
     header.append(element('small', mixed ? t('Block windows do not confirm individual durations.')
       : t('Individual duration is not confirmed.')))
   }
+  if (state.slots?.length > 1) {
+    const position = state.slots.indexOf(members)
+    const pager = element('nav', '', 'slot-pager')
+    function step(delta, label) {
+      const next = state.slots[position + delta]
+      const control = button(t(label), () => details(dialog, state, next))
+      control.disabled = !next
+      return control
+    }
+    pager.append(step(-1, 'Previous slot'),
+      element('small', (position + 1) + ' / ' + state.slots.length),
+      step(1, 'Next slot'))
+    header.append(pager)
+  }
+  if (members.length > 1 && members.some(a => a.type === 'cp')) {
+    const pairs = element('div', '', 'lesson-pairs')
+    pairs.append(element('b', t('Coaches')), element('b', t('Participants')))
+    for (const item of members) {
+      if (item.type !== 'cp') continue
+      pairs.append(element('span', stateText(item.coaches, coaches)),
+        element('span', cpParticipantsText(item, skaters, t)))
+    }
+    header.append(element('h3', t('Private lessons')), pairs)
+  }
   dialog.replaceChildren(header)
   for (const item of members) {
     const row = element('section', '', 'activity-detail')
@@ -172,7 +196,11 @@ function details(dialog, state, members) {
     }
     dialog.append(row)
   }
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
+  else {
+    title.tabIndex = -1
+    title.focus()
+  }
   dialog.scrollTop = 0
 }
 
@@ -205,21 +233,23 @@ function aggregateContent(tile, members, groups, coaches, skaters, short, detail
   const types = unique(members.filter(a => a.type !== 'group_or_off_ice' || !a.groups.ids.length)
     .map(a => a.type === 'cp' ? 'CP' : a.type === 'autonomy' ? 'AUT' : t(a.label)))
   const inherited = members.filter(a => a.timeSource === 'block').length
-  const marker = inherited === members.length ? 'B' : inherited ? 'B/A' : ''
+  const marker = inherited === members.length ? '≈' : inherited ? t('Mixed') : ''
   const warnings = unique(members.flatMap(a => a.uncertainties.map(u => t(u.code))))
   const badge = (warnings ? '? ' : '') + '×' + members.length
-  const summary = [types, groupNames].filter(Boolean).join(' · ')
+  const privateOnly = members.every(a => a.type === 'cp')
+  const summary = privateOnly ? t('Private lessons') : [types, groupNames].filter(Boolean).join(' · ')
   const description = [members.length + ' ' + t('activities'), block.alternate && t('Alternative'), range(span),
     inherited && t('Block window') + ' · ' + t('Individual duration is not confirmed.'),
     inherited < members.length && t('Activity times'), types, groupNames && t('Groups') + ': ' + groupNames,
     coachNames && t('Coaches') + ': ' + coachNames, perActivity.join(' ; '), warnings].filter(Boolean).join(' · ')
   if (short) {
     tile.className += ' short'
-    tile.append(element('b', badge), element('span', marker || 'A'), element('span', types))
+    tile.append(element('b', badge), element('span', marker || (span.end - span.start) + '′'), element('span', types))
   } else {
     tile.className += ' aggregate'
-    tile.append(element('span', (marker ? marker + ' · ' : '') + range(span)),
-      element('b', badge), element('b', summary), element('span', t('Coaches') + ': ' + (coachNames || '—')))
+    tile.append(element('span', (marker ? marker + ' ' : '') + range(span)),
+      element('b', badge), element('b', summary),
+      element('span', privateOnly ? t('View assignments') + ' ›' : t('Coaches') + ': ' + (coachNames || '—')))
     // Detailed mode only, two lines at most to keep the row height; the tooltip lists all.
     if (detailed) {
       const lines = cpAssociations(members, a => stateText(a.coaches, coaches), skaters, t)
@@ -293,9 +323,9 @@ function singleContent(tile, item, groups, coaches, skaters, short) {
     item.comment && t('Planning comment') + ': ' + item.comment].filter(Boolean).join(' · ')
   if (short) {
     tile.className += ' short'
-    tile.textContent = inherited ? 'B' : (item.span.end - item.span.start) + '′'
+    tile.textContent = inherited ? '≈' : (item.span.end - item.span.start) + '′'
   } else {
-    tile.append(element('span', (inherited ? 'B · ' : '') + range(item.span)),
+    tile.append(element('span', (inherited ? '≈ ' : '') + range(item.span)),
       element('b', (item.uncertainties.length ? '? ' : '') + heading),
       element('span', assignmentText(item, groupNames, coachNames)))
   }
@@ -401,7 +431,9 @@ function activityButton(ctx, members, weekly = false, hints = []) {
   const resource = lists.resources.get(first.resource)
   const css = (weekly ? 'entry ' : 'tile ') + colors.get(first.resource) +
     (first.block.alternate ? ' alternate' : '')
-  const tile = button('', () => open(members), css)
+  // Register the actual visible groups in board order, including lane-specific subsets.
+  ctx.slots.push(members)
+  const tile = button('', () => open(members, ctx.slots), css)
   const short = !weekly && (first.span.end - first.span.start) * options.zoom < 100
   let description = members.length > 1
     ? aggregateContent(tile, members, lists.groups, lists.coaches, lists.skaters, short, !weekly && !short)
@@ -429,7 +461,9 @@ function activityButton(ctx, members, weekly = false, hints = []) {
 function untimed(ctx, item) {
   const label = [item.change && t(item.change), t('Time unknown'), item.block.alternate && t('Alternative'), kindText(item, ctx.lists.skaters),
     item.uncertainties.length && '?'].filter(Boolean).join(' · ')
-  const entry = button(label, () => ctx.open([item]), 'untimed')
+  const members = [item]
+  ctx.slots.push(members)
+  const entry = button(label, () => ctx.open(members, ctx.slots), 'untimed')
   const assignments = [stateText(item.groups, ctx.lists.groups), stateText(item.coaches, ctx.lists.coaches)].join(' · ')
   entry.append(element('span', assignments))
   entry.setAttribute('aria-label', [label, ctx.lists.resources.get(item.resource), assignments].join(' · '))
@@ -551,7 +585,8 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   const ctx = {
     items, options, week, editor: state.editor,
     lists: { ...choices(all, bundle, resources), skaters: names(bundle.skaters ?? []) }, colors: resourceStyles(resources),
-    lanes: lanesFor(items, options, resources), open: members => details(dialog, { ...state, redraw: render }, members)
+    lanes: lanesFor(items, options, resources), slots: [],
+    open: (members, slots) => details(dialog, { ...state, slots, redraw: render }, members)
   }
   const s = week.summary
   const bar = element('div', '', 'row planner-bar')
@@ -692,7 +727,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   if (weekly) main.append(weeklyBoard(ctx, goDay))
   else if (ctx.lanes.length) main.append(timeline(ctx))
   main.append(element('footer', [bundle.timezone, t('Select an activity for details.'),
-    t('B = block window, A = activity times, B/A = mixed.'),
+    t('≈ Block time, individual duration unconfirmed.'),
     t('× = count, ′ = duration, CP = private lesson, AUT = autonomy.'),
     t('Dashed outline = alternative. ? = uncertainty.')].join(' · ')))
 }

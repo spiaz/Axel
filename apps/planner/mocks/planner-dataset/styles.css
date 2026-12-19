@@ -316,3 +316,21 @@ button:disabled{opacity:.55;cursor:default}
     .week {grid-template-columns:repeat(7,minmax(95px,1fr))}
   }
 }
+
+@media screen {
+  .scroll:has(.weekly) {max-height:72dvh}
+  .weekly>.week-row:first-child {position:sticky;top:0;z-index:5;background:white}
+  .weekly>.week-row:first-child button:hover {text-decoration:underline}
+  dialog:has(.detail-header) {padding:0 18px 20px;width:min(425px,96vw)}
+  .detail-header {padding-top:16px}
+  .detail-header .row {gap:7px}
+  .slot-pager {display:flex;justify-content:space-between;margin-top:12px}
+  .slot-pager button {font-size:12px;padding:7px;background:#edf5fa;color:#075f8b}
+  .detail-header h3 {font-size:14px;margin:12px 0 0}
+  .lesson-pairs {display:grid;grid-template-columns:1fr 1fr;margin-top:4px}
+  .lesson-pairs>* {padding:7px 9px;border-bottom:1px solid #dbe7ef}
+  .lesson-pairs b {font-size:12px;background:#edf5fa}
+  .lesson-pairs span {font-weight:600}
+  .activity-detail .assignments {gap:6px}
+  .activity-detail .edit-actions button {font-size:13px}
+}

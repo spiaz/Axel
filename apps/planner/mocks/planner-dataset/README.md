@@ -563,3 +563,11 @@ Verification: automated tests in `tests/visual-feedback.test.mjs` and adapted te
 Layout, colour rendering, tooltip placement, keyboard and touch behaviour and PDF colours on paper are
 not measured here; they need a browser check on desktop and mobile.
 
+
+### Reading shared slots
+
+The ≈ prefix means an inherited block window. Mixed slots show the source
+for each member in details. Previous and next follow the visible board in
+lane order. A shared session can appear under more than one coach. Private
+lesson assignments use one row per lesson and never infer names from comments.
+The weekly view keeps the days pinned when scrolling inside a long board.

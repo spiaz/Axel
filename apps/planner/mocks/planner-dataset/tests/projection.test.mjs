@@ -183,12 +183,12 @@ test('half-hour ticks, grid lines and adjacent tiles share a continuous scale', 
   assert.equal(first.style.width, '240px')
   assert.equal(next.style.left, '240px')
   assert.equal(next.style.width, '180px')
-  assert.equal(first.children[0].textContent, 'B · 09:00–10:00')
+  assert.equal(first.children[0].textContent, '≈ 09:00–10:00')
 })
 
 test('ten-minute inherited and individual tiles have equal width but distinct labels and details', t => {
   const { main, dialog } = domFixture(t)
-  for (const [day, label, rule, left] of [[0, 'B', /Block window/, '240px'], [2, '10′', /Activity · 12:05/, '20px']]) {
+  for (const [day, label, rule, left] of [[0, '≈', /Block window/, '240px'], [2, '10′', /Activity · 12:05/, '20px']]) {
     show({ language: 'en', index, bundle: bundleB, day }, main, dialog, record().navigate)
     const tile = main.nodes().find(n => n.className?.includes(' short'))
     assert.equal(tile.style.left, left)
@@ -259,7 +259,7 @@ test('mixed timing and activity types remain distinguishable on a shared tile', 
   const bundle = JSON.parse(buildPayloads(source).weeks.get('SYN-A'))
   show({ language: 'en', index, bundle, day: 0 }, main, dialog, record().navigate)
   const tile = main.nodes().find(n => n.className?.includes('aggregate'))
-  assert.ok(texts(tile).includes('B/A · 09:00–10:00'))
+  assert.ok(texts(tile).includes('Mixed 09:00–10:00'))
   assert.ok(texts(tile).includes('CP, AUT · Comets, Stars <b>&</b>'))
   tile.click()
   assert.equal(texts(dialog).filter(s => s.includes('09:00–10:00')).length, 1)
@@ -686,4 +686,20 @@ test('secondary actions and fidelity start collapsed while save stays accessible
   assert.ok(texts(section('secondary-actions')).includes('New week'))
   assert.ok(section('row planner-actions').children.some(n => n.textContent === 'Save' && !n.disabled))
   assert.ok(texts(main).includes('Unsaved changes'))
+})
+
+test('the inspector pairs private lessons independently and pages through visible slots', t => {
+  const { main, dialog } = domFixture(t)
+  show({ language: 'en', index, bundle: bundleA, day: 0 }, main, dialog, record().navigate)
+  main.nodes().find(n => n.className?.includes('aggregate')).click()
+  const pairs = dialog.nodes().find(n => n.className === 'lesson-pairs')
+  assert.equal(pairs.children.length, 4)
+  assert.equal(pairs.children[2].textContent, 'Coach Sun')
+  assert.ok(!texts(pairs).includes('Coach Moon'))
+  const page = label => dialog.nodes().find(n => n.textContent === label)
+  assert.ok(page('Previous slot').disabled)
+  page('Next slot').click()
+  assert.ok(texts(dialog).some(s => s.includes('10:00–10:45')))
+  page('Previous slot').click()
+  assert.ok(texts(dialog).includes('2 activities'))
 })
