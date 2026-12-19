@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces the run in progress.
+# Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   database:
     name: Database smoke test
@@ -35,3 +41,62 @@ jobs:
           package-manager-cache: false
       - name: Run Planner tests
         run: node --test apps/planner/mocks/planner-dataset/tests/*.test.mjs
+
+  importer:
+    name: Importer qualification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # Synthetic fixtures only; no database, container or network. The
+      # script also runs the Planner suite, whose modules the importer pins.
+      - name: Run importer qualification
+        run: make importer-qualify
+      - name: Show importer evidence
+        if: failure()
+        run: cat backend/importer/results/*/summary.json
+
+  database-qualification:
+    name: Database qualification (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: pg16
+            command: make db-qualify
+          - target: pg17
+            command: make db-qualify-pg17
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      # The runner never pulls an image; PostgreSQL 17 is pulled here. The
+      # disposable database holds synthetic data only and is discarded with
+      # the runner.
+      - name: Pull the PostgreSQL 17 image
+        if: matrix.target == 'pg17'
+        run: docker pull postgres:17-bookworm
+      - name: Qualify the schema on ${{ matrix.target }}
+        run: ${{ matrix.command }}
+      # A run that was skipped or did not finish exits 0 or leaves no
+      # summary; either one must fail the check.
+      - name: Check that the qualification ran
+        run: |
+          log="$(ls -d tests/integration/db/results/*-${{ matrix.target }} | tail -n 1)/run.log"
+          grep -E 'summary .*: [1-9][0-9]* pass, 0 fail, ' "$log"
+          ! grep -q 'no postgres:17 image' "$log"
+      - name: Show qualification log
+        if: failure()
+        run: tail -n 80 tests/integration/db/results/*-${{ matrix.target }}/run.log
