@@ -380,3 +380,42 @@ test('group view: a group filter prints only the sessions of that group, shared 
   assert.equal(lane(first).cells.flat().length, 2, 'the session of the other group is excluded')
   assert.ok(lines(first).some(entry => entry.includes(`${first.name}, ${second.name}`)))
 })
+
+// Same rule for the coach sheets: a session with several coaches lists all of
+// them on each coach's page, the page's own coach included.
+function coachLanes({ filters = {} } = {}) {
+  const [first, second] = bundle.coaches
+  const resource = bundle.resources[0].id
+  const none = { state: 'none', ids: [] }
+  const listed = ids => ({ state: 'listed', ids })
+  const shared = at(540, 600, { resource, groups: none, coaches: listed([first.id, second.id]) })
+  const onlyFirst = at(660, 720, { resource, groups: none, coaches: listed([first.id]) })
+  const onlySecond = at(780, 840, { resource, groups: none, coaches: listed([second.id]) })
+  const options = { ...preferences(), view: 'coaches' }
+  for (const key of Object.keys(filters)) options.filters[key] = new Set(filters[key])
+  const model = sheetModel(input([shared, onlyFirst, onlySecond], { options }), fr, dayLabel)
+  const lane = coach => model.lanes.find(entry => entry.title === coach.name)
+  const lines = coach => lane(coach).cells.flat().map(box => box.lines)
+  return { first, second, model, lane, lines }
+}
+
+test('coach view: a multi-coach session lists every coach, the current one included, on each page', () => {
+  const { first, second, lines } = coachLanes()
+  const both = `${first.name}, ${second.name}`
+  for (const coach of [first, second]) assert.ok(lines(coach).some(entry => entry.includes(both)), `${coach.name} page lists ${both}`)
+})
+
+test('coach view: a single-coach session stays unrepeated and each page holds only its own sessions', () => {
+  const { first, second, lane, lines } = coachLanes()
+  for (const coach of [first, second]) {
+    assert.equal(lane(coach).cells.flat().length, 2, 'one shared and one single-coach session')
+    assert.equal(lines(coach).filter(entry => entry.length === 0).length, 1, 'the single-coach session adds no repeated coach')
+  }
+})
+
+test('coach sheets: a coach filter prints only that coach sessions, shared ones with all their coaches', () => {
+  const { first, second, model, lane, lines } = coachLanes({ filters: { coaches: [bundle.coaches[0].id] } })
+  assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
+  assert.equal(lane(first).cells.flat().length, 2, 'the session of the other coach is excluded')
+  assert.ok(lines(first).some(entry => entry.includes(`${first.name}, ${second.name}`)))
+})
