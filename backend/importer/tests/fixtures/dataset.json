@@ -1,0 +1,27 @@
+{
+  "classification": "synthetic",
+  "extractionVersion": "gold-1",
+  "reference": {
+    "resources": [{ "id": "RES-B", "name": "Rink B", "kind": "ice" }, { "id": "RES-A", "name": "Rink A" }],
+    "coaches": [{ "id": "COA-1", "label": "Coach One" }, { "id": "COA-2", "label": "Coach Two" }],
+    "skaters": [{ "id": "SKA-1", "label": "Ada Example" }, { "id": "SKA-2", "label": "Bob" }],
+    "groups": [{ "id": "GRP-1", "name": "Group One", "division": "D", "packages": ["P"], "slots": [] }]
+  },
+  "schedules": [
+    {
+      "schema_version": 1, "season": "2031-2032", "section": "GOLD", "classification": "synthetic",
+      "timezone": "Europe/Zurich", "day_index": "Monday=0 to Sunday=6", "week": "GW10", "date_start": "2032-03-01",
+      "blocks": [
+        { "id": "B1", "day": 0, "start": "09:00", "end": "10:00", "resource_id": "RES-A", "source_cell": "A1", "scope_review": "check",
+          "activities": [
+            { "type": "cp", "coach_ids": ["COA-1"], "participants": [
+              { "skater_id": "SKA-1", "status": "matched", "label": "printed" },
+              { "status": "ambiguous", "candidates": ["SKA-1", "SKA-2"] }] },
+            { "type": "autonomy", "start": null, "end": null, "coach_ids": null, "group_ids": [] }] },
+        { "id": "B2", "day": 1, "start": null, "end": null, "resource_id": "RES-B", "alternate_yodli_column": true,
+          "activities": [
+            { "type": "group_or_off_ice", "start": "18:00", "end": "24:00", "group_ids": ["GRP-7"], "group_reference_unresolved": true,
+              "coach_ids": [], "status": "unspecified" }] }]
+    }
+  ]
+}
