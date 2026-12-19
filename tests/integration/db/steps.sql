@@ -1,4 +1,4 @@
--- Checks after each forward migration. psql variable `step` (M01 to M10) names
+-- Checks after each forward migration. psql variable `step` (M01 to M11) names
 -- the last applied migration. Queries on objects of later migrations go through
 -- axel_test.ok_query and are gated by the step, so this file runs at every step.
 \set ON_ERROR_STOP 1
@@ -12,7 +12,7 @@ SELECT axel_test.eq(:'step' || ' recorded migrations',
   (SELECT array_agg(format('M%s', lpad(n::text, 2, '0')) ORDER BY n) FROM generate_series(1, substr(:'step', 2)::int) AS n));
 
 SELECT axel_test.eq(:'step' || ' views', (SELECT count(*)::int FROM pg_views WHERE schemaname = 'axel'),
-  CASE WHEN :'step' = 'M10' THEN 4 ELSE 0 END);
+  CASE WHEN :'step' >= 'M10' THEN 4 ELSE 0 END);
 
 SELECT axel_test.ok(:'step' || ' schema and objects owned by axel_owner',
   (SELECT pg_get_userbyid(nspowner) = 'axel_owner' FROM pg_namespace WHERE nspname = 'axel')

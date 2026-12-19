@@ -115,7 +115,7 @@ cp "$RUN_DIR/catalog-M00.txt" "$RUN_DIR/catalog-initial.txt"
 
 # 3. Each migration in order: apply, test, reverse, re-apply.
 previous=M00
-for n in $(seq 1 10); do
+for n in $(seq 1 11); do
   step="$(printf 'M%02d' "$n")"
   must "$step up" migrate up "$step"
   pg -q -At -v step="$step" -f - < "$here/steps.sql" > "$RUN_DIR/step-$step.log" 2>&1 \
@@ -141,7 +141,7 @@ same "full reverse restores the initial catalog" M00 full-reverse
 # 5. Full forward, suites, concurrency.
 must "full forward" migrate up
 snapshot full-forward
-same "full forward reproduces the step-by-step catalog" M10 full-forward
+same "full forward reproduces the step-by-step catalog" M11 full-forward
 suites forward
 CONCURRENCY_LABEL=concurrency-forward "$here/concurrency.sh" || result FAIL "concurrency (forward)" "script aborted"
 
@@ -151,7 +151,7 @@ snapshot replay-reverse
 same "reverse after data restores the initial catalog" M00 replay-reverse
 must "fresh forward replay" migrate up
 snapshot replay
-same "fresh replay reproduces the catalog" M10 replay
+same "fresh replay reproduces the catalog" M11 replay
 suites replay
 
 # 7. Period guard trigger fallback (as without btree_gist).

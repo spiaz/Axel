@@ -1,13 +1,13 @@
--- Catalog after M10, before any fixture: the 41 entities, the deferred ones,
+-- Catalog after M11, before any fixture: the 42 entities, the deferred ones,
 -- views, ownership, technical metadata, identifiers and non-personal seeds.
 
-SELECT axel_test.eq('scope: 41 business tables', (SELECT count(*)::int FROM pg_tables WHERE schemaname = 'axel'), 41);
+SELECT axel_test.eq('scope: 42 business tables', (SELECT count(*)::int FROM pg_tables WHERE schemaname = 'axel'), 42);
 
-SELECT axel_test.eq('scope: tables match the D29d list',
+SELECT axel_test.eq('scope: tables match the M11 list',
   (SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_tables WHERE schemaname = 'axel'),
   (SELECT array_agg(table_name ORDER BY table_name) FROM axel_test.expected_tables()));
 
-SELECT axel_test.ok('scope: none of the 11 deferred entities exists in any schema',
+SELECT axel_test.ok('scope: none of the 10 deferred entities exists in any schema',
   NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
               WHERE c.relname IN (SELECT axel_test.deferred_tables())
                 AND n.nspname NOT IN ('pg_catalog', 'information_schema')));

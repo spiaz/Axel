@@ -5,7 +5,7 @@ it and the main constraints. Column names follow logical model v0.3. The
 differences are listed at the end. Section numbers refer to the logical model.
 Each table carries a `COMMENT` naming its section.
 
-## Business entities (41)
+## Business entities (42 including the M11 extension)
 
 | Model | Entity | SQL table | Migration | Main keys and guards |
 |---|---|---|---|---|
@@ -50,13 +50,14 @@ Each table carries a `COMMENT` naming its section.
 | 2.10 | edit_workspace | `axel.edit_workspace` | M09 | one open or expired workspace per account and section (C-WS); immutable ownership (I-73); life cycle and `workspace_version` (I-72, I-74); saved only with its saved outcome (I-64) |
 | 2.10 | workspace_command | `axel.workspace_command` | M09 | appended to an open workspace in `seq` order, under a lock on the workspace; identifiers and observed content fixed (I-70, I-71); only the preconditions change (rebase); purged only with a closed workspace |
 | 2.11 | command_log | `axel.command_log` | M09 | append-only (I-37); actor (I-38); at most one `saved`/`conflict` outcome per `save_attempt_id` and non-null attempt, workspace and `section_id` on outcomes (I-64); a command applied at most once |
+| extension | person | `axel.person` | M11 | verified links to profiles within one organisation and an optional human account |
 
 ## Entities deferred by the D29d scope (not created)
 
 | Tag | Entities |
 |---|---|
 | [V] validation and publication | planning_transition, publication, revision_reference_label |
-| [L] later | person, group_membership, extraction_activity_map |
+| [L] later | group_membership, extraction_activity_map |
 | [F] families and bookings | family, family_link, booking_slot, booking_request, booking_decision |
 
 No column, constraint or seed anticipates their business rules.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Axel schema migrations: apply, revert, list and verify the versioned migrations
-# M01 to M10 of this folder. Each migration runs in one transaction and records
+# M01 to M11 of this folder. Each migration runs in one transaction and records
 # itself in axel_migration.schema_migration with the SHA-256 of its up file.
 #
 # Usage:

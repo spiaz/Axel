@@ -135,7 +135,7 @@ LANGUAGE sql AS $$ SELECT axel_test.attempt(NULL, p_label, false, p_states, p_pa
 CREATE FUNCTION axel_test.refuses_as(p_role text, p_label text, p_states text, p_pattern text, VARIADIC p_sql text[]) RETURNS boolean
 LANGUAGE sql AS $$ SELECT axel_test.attempt(p_role, p_label, false, p_states, p_pattern, p_sql) $$;
 
--- The 41 initial business entities of logical model v0.3, by migration.
+-- The 42 business entities through M11, by migration.
 CREATE FUNCTION axel_test.expected_tables() RETURNS TABLE (step text, table_name text)
 LANGUAGE sql IMMUTABLE
 AS $$
@@ -151,14 +151,14 @@ AS $$
     ('M06', 'activity_group'), ('M06', 'activity_participant'),
     ('M07', 'template'), ('M07', 'template_item'),
     ('M08', 'role'), ('M08', 'permission'), ('M08', 'role_permission'), ('M08', 'access_grant'),
-    ('M09', 'retention_policy'), ('M09', 'edit_workspace'), ('M09', 'workspace_command'), ('M09', 'command_log')
+    ('M09', 'retention_policy'), ('M09', 'edit_workspace'), ('M09', 'workspace_command'), ('M09', 'command_log'), ('M11', 'person')
 $$;
 
--- The 11 entities deferred by AXEL_DB_D29D_SCOPE.md ([V], [L], [F]).
+-- The 10 entities still deferred by AXEL_DB_D29D_SCOPE.md ([V], [L], [F]).
 CREATE FUNCTION axel_test.deferred_tables() RETURNS SETOF text
 LANGUAGE sql IMMUTABLE
 AS $$
-  VALUES ('planning_transition'), ('publication'), ('revision_reference_label'), ('person'), ('group_membership'),
+  VALUES ('planning_transition'), ('publication'), ('revision_reference_label'), ('group_membership'),
     ('extraction_activity_map'), ('family'), ('family_link'), ('booking_slot'), ('booking_request'), ('booking_decision')
 $$;
 
