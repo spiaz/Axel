@@ -2,6 +2,14 @@
 const fr = {
   'Private lessons': 'Cours privés', 'View assignments': 'Voir les affectations',
   Source: "Source", "More actions": "Autres actions", "Previous week": "Semaine précédente", "Next week": "Semaine suivante",
+  Coach: 'Formateur', Skater: 'Patineur', 'Weekly review': 'Bilan de la semaine',
+  'Whole week, excluding alternatives and cancellations. Filters do not apply.': 'Semaine entière, hors alternatives et annulations. Les filtres ne s’appliquent pas.',
+  'Individual times': 'Horaires propres', 'Additional block time': 'Durée estimée en plus',
+  'Untimed activities': 'Activités sans horaire',
+  'Overlapping minutes count once. Block times are estimates. Shared supervision can be intentional.':
+    'Chaque minute compte une seule fois. Les plages de bloc sont estimatives. Un encadrement partagé peut être prévu.',
+  'Possible overlaps': 'Chevauchements à vérifier', 'Lessons without a known coach': 'Cours sans formateur identifié',
+  'Times to confirm': 'Horaires à confirmer',
   'New week': 'Nouvelle semaine', Draft: 'Brouillon', 'Create draft': 'Créer le brouillon',
   'Save as template': 'Créer un modèle de cette semaine', 'Template name': 'Nom du modèle',
   'Create template': 'Créer le modèle', Templates: 'Modèles', Delete: 'Supprimer',

@@ -161,6 +161,17 @@ dialog p { margin: 3px 0 }
 .weekly .untimed{position:static;width:100%;margin:4px 0;white-space:normal}
 
 /* Working schedule */
+.insights {max-width:100%;font-size:13px}
+.insights[open] {flex-basis:100%;border-top:1px solid #dbe7ef;padding:10px 0}
+.insights summary {cursor:pointer;font-weight:600;color:#075f8b}
+.insights details {padding:7px 0}
+.insights button {padding:6px 9px;margin:3px;font-size:12px;text-align:left}
+.insights table {width:100%;max-width:790px;border-collapse:collapse;text-align:right;table-layout:fixed;overflow-wrap:anywhere}
+.insights th,.insights td {padding:6px;border-bottom:1px solid #dbe7ef;font-variant-numeric:tabular-nums}
+.insights th:first-child {text-align:left}
+.review-days {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.review-days span {padding:6px 10px;background:#edf5fa;border-radius:6px}
+
 .editing{padding:10px 16px;margin:10px 0;flex-wrap:wrap}
 .editing strong,.detail-warning{color:#934211}
 .editing details[open]{flex-basis:100%}

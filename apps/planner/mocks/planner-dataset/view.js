@@ -5,6 +5,7 @@ import { choices, cpAssociations, cpHeading, cpParticipantsText, filterItems, la
 import { attachTooltip, hideTooltip } from './tooltip.js'
 import { project, tracks } from './adapter.js'
 import { coachSheets, printCoachSheets, printSheet, sheetModel } from './print.js'
+import { weeklyInsights } from './insights.js'
 import { printMenu } from './print-menu.js'
 
 // The preview has a single active language, set on each full render.
@@ -333,6 +334,62 @@ function singleContent(tile, item, groups, coaches, skaters, short) {
 }
 
 const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups', types: 'Types' }
+
+function insightsPanel(ctx, all) {
+  const panel = element('details', '', 'insights')
+  panel.append(element('summary', t('Weekly review')))
+  panel.addEventListener('toggle', () => {
+    if (panel.open && panel.children.length === 1) fillInsights(panel, ctx, all)
+  })
+  return panel
+}
+
+function fillInsights(panel, ctx, all) {
+  const report = weeklyInsights(all)
+  panel.append(
+    element('p', t('Whole week, excluding alternatives and cancellations. Filters do not apply.')))
+  const daily = element('div', '', 'review-days')
+  report.daily.forEach((n, day) => daily.append(element('span', dayLabel(ctx.week, day) + ' · ' + n)))
+  panel.append(daily)
+  const table = element('table')
+  const heading = element('tr')
+  for (const key of ['Coaches', 'Individual times', 'Additional block time', 'Untimed activities'])
+    heading.append(element('th', t(key)))
+  table.append(heading)
+  const duration = n => Math.floor(n / 60) + ' h ' + String(n % 60).padStart(2, '0')
+  for (const row of report.workloads) {
+    const tr = element('tr')
+    tr.append(element('th', ctx.lists.coaches.get(row.id) ?? t('Unresolved')),
+      element('td', duration(row.individual)), element('td', duration(row.estimated)),
+      element('td', String(row.unknown)))
+    table.append(tr)
+  }
+  if (report.workloads.length) panel.append(table)
+  panel.append(element('p', t('Overlapping minutes count once. Block times are estimates. Shared supervision can be intentional.')))
+  function section(label, entries) {
+    const list = element('details')
+    list.append(element('summary', t(label) + ' (' + entries.length + ')'))
+    panel.append(list)
+    return list
+  }
+  function slot(a) {
+    return button([dayLabel(ctx.week, a.day), timing(a), ctx.lists.resources.get(a.resource), t(a.label)]
+      .filter(Boolean).join(' · '), () => ctx.open([a]))
+  }
+  const conflicts = section('Possible overlaps', report.conflicts)
+  for (const { kind, id, a, b } of report.conflicts) {
+    const row = element('div', '', 'row')
+    const refs = kind === 'coach' ? ctx.lists.coaches : ctx.lists.skaters
+    row.append(element('b', t(kind === 'coach' ? 'Coach' : 'Skater') + ' · ' + (refs.get(id) ?? t('Unresolved'))),
+      slot(a), slot(b))
+    conflicts.append(row)
+  }
+  for (const [label, entries] of [['Lessons without a known coach', report.unassigned],
+    ['Times to confirm', report.uncertain]]) {
+    const list = section(label, entries)
+    for (const item of entries) list.append(slot(item))
+  }
+}
 
 function controls(options, lists, render) {
   const panel = element('section', '', 'panel controls')
@@ -703,6 +760,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   if (week.reviewPending) main.append(element('p', t('The second source sheet has not been reconciled.'), 'notice'))
   const settings = controls(options, ctx.lists, render)
   settings.append(element('b', t('Shown') + ' · ' + count(items.length), 'tag active'), source)
+  settings.append(insightsPanel({ ...ctx, open: members => details(dialog, { ...state, editor: null }, members) }, all))
   main.append(settings)
   const goDay = i => {
     options.period = 'day'
