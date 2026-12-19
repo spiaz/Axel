@@ -341,3 +341,42 @@ test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 
   assert.equal(cells.length, 2, 'heading and detail rules use the reduced size')
   assert.ok(sizes.filter(size => size !== 6.75).every(size => size >= 9), 'titles, headers and legends keep their sizes')
 })
+
+// Hotfix: in the group view each lane is one group. A session shared by several
+// groups must list all of them on every page, the page's own group included.
+function groupLanes({ filters = {} } = {}) {
+  const [first, second] = bundle.groups
+  const resource = bundle.resources[0].id
+  const none = { state: 'none', ids: [] }
+  const listed = ids => ({ state: 'listed', ids })
+  const shared = at(540, 600, { resource, groups: listed([first.id, second.id]), coaches: none })
+  const onlyFirst = at(660, 720, { resource, groups: listed([first.id]), coaches: none })
+  const onlySecond = at(780, 840, { resource, groups: listed([second.id]), coaches: none })
+  const options = { ...preferences(), view: 'groups' }
+  for (const key of Object.keys(filters)) options.filters[key] = new Set(filters[key])
+  const model = sheetModel(input([shared, onlyFirst, onlySecond], { options }), fr, dayLabel)
+  const lane = group => model.lanes.find(entry => entry.title === group.name)
+  const lines = group => lane(group).cells.flat().map(box => box.lines)
+  return { first, second, model, lane, lines }
+}
+
+test('group view: a multi-group session lists every group, the current one included, on each page', () => {
+  const { first, second, lines } = groupLanes()
+  const both = `${first.name}, ${second.name}`
+  for (const group of [first, second]) assert.ok(lines(group).some(entry => entry.includes(both)), `${group.name} page lists ${both}`)
+})
+
+test('group view: a single-group session stays unrepeated and each page holds only its own sessions', () => {
+  const { first, second, lane, lines } = groupLanes()
+  for (const group of [first, second]) assert.equal(lane(group).cells.flat().length, 2, 'one shared and one single-group session')
+  assert.equal(lines(first).flat().filter(line => line === first.name).length, 0)
+  assert.equal(lines(first).filter(entry => entry.length === 0).length, 1, 'the single-group session adds no repeated group')
+  assert.equal(lines(second).filter(entry => entry.length === 0).length, 1)
+})
+
+test('group view: a group filter prints only the sessions of that group, shared ones with all their groups', () => {
+  const { first, second, model, lane, lines } = groupLanes({ filters: { groups: [bundle.groups[0].id] } })
+  assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
+  assert.equal(lane(first).cells.flat().length, 2, 'the session of the other group is excluded')
+  assert.ok(lines(first).some(entry => entry.includes(`${first.name}, ${second.name}`)))
+})
