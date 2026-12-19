@@ -8,7 +8,7 @@ ALTER TABLE axel.account ADD CONSTRAINT account_id_kind_uk UNIQUE (account_id, k
 
 CREATE TABLE axel.person (
   person_id uuid NOT NULL DEFAULT gen_random_uuid(),
-  organisation_id uuid NOT NULL REFERENCES axel.organisation (organisation_id),
+  organisation_id uuid NOT NULL CONSTRAINT person_organisation_fk REFERENCES axel.organisation (organisation_id),
   coach_id uuid UNIQUE,
   skater_id uuid UNIQUE,
   account_id uuid,
