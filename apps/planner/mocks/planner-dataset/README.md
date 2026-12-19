@@ -397,6 +397,16 @@ ignore rules cover private outputs, exports and binary artifacts. Review every c
 
 Keep private inputs, exports and test artifacts outside the repository.
 
+## Weekly review
+
+Open Weekly review to inspect all active, non-alternative activities in the
+week regardless of board filters. Overlapping minutes count once per coach
+and day. Estimated time is the extra coverage from block windows beyond
+individual times. Unknown durations are counted separately. This is a
+planning estimate, not a timesheet. Coach overlaps and identified private
+lesson skater overlaps are advisory. Shared ice alone raises no warning.
+Review links open read-only details. No memberships or capacity are inferred.
+
 ## Daily editing
 
 In resource and coach timelines, drag the body of a timed tile to move

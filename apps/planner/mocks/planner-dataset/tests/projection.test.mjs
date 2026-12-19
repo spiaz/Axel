@@ -136,6 +136,21 @@ test('unknown time is shown as a button; unknown coaches are not invented', t =>
   assert.ok(!dialogTexts.includes('None assigned'))
 })
 
+test('weekly review is lazy, idempotent and opens details without write actions', t => {
+  const { main, dialog } = domFixture(t)
+  show({ language: 'en', index, bundle: { ...bundleA, activities: a }, options: preferences(),
+    editor: { dirty: false }, day: 0 }, main, dialog, record().navigate)
+  const panel = main.nodes().find(n => n.className === 'insights')
+  assert.equal(panel.children.length, 1)
+  panel.open = true
+  panel.toggle()
+  panel.toggle()
+  assert.equal(panel.nodes().filter(n => n.tag === 'table').length, 1)
+  panel.nodes().find(n => n.tag === 'button').click()
+  assert.ok(dialog.open)
+  assert.ok(!texts(dialog).includes('Edit'))
+})
+
 test('empty days and week and day navigation call the controller, not the network', t => {
   const { main, dialog } = domFixture(t)
   const nav = record()
