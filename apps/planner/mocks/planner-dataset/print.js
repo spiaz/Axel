@@ -69,9 +69,9 @@ export function sheetModel(input, t, dayLabel) {
       // A private lesson is never merged: each keeps its own participants and coach.
       const key = item.type === 'cp' ? 'cp#' + entries.indexOf(item)
         : [when, label, resource, alternative, uncertain].join('|')
-      // The lane's own group or coach is left out only when it is the session's sole one (the lane
-      // title already says it). A shared session lists all of them, the lane's own included.
-      const groups = assigned(item.groups, lists.groups, view === 'groups' && item.groups.ids.length === 1 ? laneId : undefined, t)
+      // A group page names only its own group, for a session of one group or of several. A page
+      // without a group (laneId null) keeps the recorded assignment state. Every coach stays listed.
+      const groups = view === 'groups' && laneId !== null ? lists.groups.get(laneId) ?? t('Unresolved') : assigned(item.groups, lists.groups, undefined, t)
       const coaches = assigned(item.coaches, lists.coaches, view === 'coaches' && item.coaches.ids.length === 1 ? laneId : undefined, t)
       // Groups and coaches read as "groups — coaches"; the legend in the footer explains the order.
       const line = groups && coaches ? groups + ' — ' + coaches : groups || coaches

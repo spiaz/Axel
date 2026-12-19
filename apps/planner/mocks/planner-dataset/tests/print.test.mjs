@@ -342,43 +342,79 @@ test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 
   assert.ok(sizes.filter(size => size !== 6.75).every(size => size >= 9), 'titles, headers and legends keep their sizes')
 })
 
-// Hotfix: in the group view each lane is one group. A session shared by several
-// groups must list all of them on every page, the page's own group included.
-function groupLanes({ filters = {} } = {}) {
+// Group view: each page is one group and every tile names only that group, whether the
+// session belongs to it alone or is shared. Every coach of the session stays listed.
+function groupLanes({ filters = {}, withCoaches = false } = {}) {
   const [first, second] = bundle.groups
+  const [coachA, coachB] = bundle.coaches
   const resource = bundle.resources[0].id
-  const none = { state: 'none', ids: [] }
   const listed = ids => ({ state: 'listed', ids })
-  const shared = at(540, 600, { resource, groups: listed([first.id, second.id]), coaches: none })
-  const onlyFirst = at(660, 720, { resource, groups: listed([first.id]), coaches: none })
-  const onlySecond = at(780, 840, { resource, groups: listed([second.id]), coaches: none })
+  const coaches = withCoaches ? listed([coachA.id, coachB.id]) : { state: 'none', ids: [] }
+  const shared = at(540, 600, { resource, groups: listed([first.id, second.id]), coaches })
+  const onlyFirst = at(660, 720, { resource, groups: listed([first.id]), coaches })
+  const onlySecond = at(780, 840, { resource, groups: listed([second.id]), coaches })
+  const items = [shared, onlyFirst, onlySecond]
   const options = { ...preferences(), view: 'groups' }
   for (const key of Object.keys(filters)) options.filters[key] = new Set(filters[key])
-  const model = sheetModel(input([shared, onlyFirst, onlySecond], { options }), fr, dayLabel)
+  const before = JSON.stringify(items)
+  const model = sheetModel(input(items, { options }), fr, dayLabel)
   const lane = group => model.lanes.find(entry => entry.title === group.name)
-  const lines = group => lane(group).cells.flat().map(box => box.lines)
-  return { first, second, model, lane, lines }
+  const lines = group => lane(group).cells.flat().flatMap(box => box.lines)
+  return { first, second, coachA, coachB, model, lane, lines, mutated: JSON.stringify(items) !== before }
 }
 
-test('group view: a multi-group session lists every group, the current one included, on each page', () => {
-  const { first, second, lines } = groupLanes()
-  const both = `${first.name}, ${second.name}`
-  for (const group of [first, second]) assert.ok(lines(group).some(entry => entry.includes(both)), `${group.name} page lists ${both}`)
-})
-
-test('group view: a single-group session stays unrepeated and each page holds only its own sessions', () => {
+test('group view: a shared session names only the page group, on each page concerned', () => {
   const { first, second, lane, lines } = groupLanes()
-  for (const group of [first, second]) assert.equal(lane(group).cells.flat().length, 2, 'one shared and one single-group session')
-  assert.equal(lines(first).flat().filter(line => line === first.name).length, 0)
-  assert.equal(lines(first).filter(entry => entry.length === 0).length, 1, 'the single-group session adds no repeated group')
-  assert.equal(lines(second).filter(entry => entry.length === 0).length, 1)
+  for (const group of [first, second]) {
+    assert.equal(lane(group).cells.flat().length, 2, 'the shared session and the session of this group only')
+    assert.deepEqual(lines(group), [group.name, group.name], 'one line per tile, naming only this group')
+  }
 })
 
-test('group view: a group filter prints only the sessions of that group, shared ones with all their groups', () => {
-  const { first, second, model, lane, lines } = groupLanes({ filters: { groups: [bundle.groups[0].id] } })
+test('group view: a single-group session names its group', () => {
+  const { first, second, lane, lines } = groupLanes()
+  for (const group of [first, second]) assert.equal(lane(group).cells.flat().length, 2)
+  assert.deepEqual(lines(first), [first.name, first.name])
+  assert.deepEqual(lines(second), [second.name, second.name])
+})
+
+test('group view: every coach of a shared session stays listed beside the page group', () => {
+  const { first, second, coachA, coachB, lines } = groupLanes({ withCoaches: true })
+  for (const group of [first, second]) {
+    assert.deepEqual(lines(group), Array(2).fill(`${group.name} — ${coachA.name}, ${coachB.name}`))
+  }
+})
+
+test('group view: a group filter prints only the sessions of that group', () => {
+  const { first, model, lane, lines } = groupLanes({ filters: { groups: [bundle.groups[0].id] } })
   assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
   assert.equal(lane(first).cells.flat().length, 2, 'the session of the other group is excluded')
-  assert.ok(lines(first).some(entry => entry.includes(`${first.name}, ${second.name}`)))
+  assert.deepEqual(lines(first), [first.name, first.name])
+})
+
+test('group view: a session without group keeps its recorded state and the source items are not mutated', () => {
+  const { mutated } = groupLanes({ withCoaches: true })
+  assert.equal(mutated, false)
+  const resource = bundle.resources[0].id
+  const none = at(540, 600, { resource, groups: { state: 'none', ids: [] }, coaches: { state: 'none', ids: [] } })
+  const absent = at(660, 720, { resource, groups: { state: 'absent', ids: [] }, coaches: { state: 'none', ids: [] } })
+  const options = { ...preferences(), view: 'groups' }
+  const model = sheetModel(input([none, absent], { options }), fr, dayLabel)
+  assert.deepEqual(model.lanes.map(entry => entry.title), [fr('Without group')])
+  assert.deepEqual(boxes(model).flatMap(box => box.lines), [fr('Assignment not recorded')])
+})
+
+test('coach view is unchanged: all groups of a session are listed and every coach is kept', () => {
+  const [first, second] = bundle.groups
+  const [coachA, coachB] = bundle.coaches
+  const resource = bundle.resources[0].id
+  const listed = ids => ({ state: 'listed', ids })
+  const shared = at(540, 600, { resource, groups: listed([first.id, second.id]), coaches: listed([coachA.id, coachB.id]) })
+  const options = { ...preferences(), view: 'coaches' }
+  const model = sheetModel(input([shared], { options }), fr, dayLabel)
+  assert.deepEqual(model.lanes.map(entry => entry.title).sort(), [coachA.name, coachB.name].sort())
+  const expected = `${first.name}, ${second.name} — ${coachA.name}, ${coachB.name}`
+  for (const lane of model.lanes) assert.deepEqual(lane.cells.flat().flatMap(box => box.lines), [expected])
 })
 
 // Same rule for the coach sheets: a session with several coaches lists all of
