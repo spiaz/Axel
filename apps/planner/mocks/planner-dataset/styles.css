@@ -284,3 +284,35 @@ button:disabled{opacity:.55;cursor:default}
   .ps-foot{margin-top:6pt;font-size:9pt}
 }
 
+
+@media screen {
+  header {padding:5px 3%;gap:12px}
+  header svg {height:38px;width:42px}
+  .demo {padding:4px 10px;font-size:13px}
+  main {width:94%;margin:12px auto}
+  .planner-heading,.planner-bar,.planner-actions {gap:6px}
+  .planner-bar {flex:1 1 auto}
+  .planner-bar h1 {font-size:21px;letter-spacing:-.55px}
+  .planner-heading :is(button,select,summary),#logout {padding:7px 10px;font-size:13px}
+  .planner-heading .print-menu-list button {min-height:44px}
+  .planner-heading select {max-width:205px}
+  .planner-heading summary,.source-info summary {cursor:pointer;font-weight:600;color:#075f8b}
+  .secondary-actions>summary {border:1px solid #d4e3ec;background:white;border-radius:9px}
+  .secondary-actions[open],.planner-actions:has(.secondary-actions[open]) {flex-basis:100%}
+  .editing {background:white;margin:4px 0;border-radius:10px}
+  .planner-heading+strong {font:600 14px Arial;letter-spacing:0;color:#934211}
+  .controls {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:9px 0;padding:7px 10px;overflow:visible}
+  .controls>.row {gap:7px}
+  .controls label {font-size:12px;flex-shrink:1}
+  .controls .filter-bar {margin:0}
+  .controls .filter-fields,.source-info[open] {flex-basis:100%}
+  .controls .tag {margin-left:auto}
+  .week {margin:8px 0;gap:1px;border-radius:10px}
+  .week button {align-items:center;justify-content:center;flex-direction:row;flex-wrap:wrap;gap:2px 7px;padding:6px;font-size:13px;border-radius:0}
+  .week small {font-size:11px}
+  .disclaimer {margin:5px 0}
+  @media (max-width:900px) {
+    .planner-heading .print-menu-list {position:static;min-width:0}
+    .week {grid-template-columns:repeat(7,minmax(95px,1fr))}
+  }
+}

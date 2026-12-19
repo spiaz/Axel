@@ -648,7 +648,7 @@ test('the print menu renders the current view into the print host and opens the 
   const state = { index, bundle: { ...bundleA, activities: a }, editor: { dirty: true, draft: false }, language: 'en',
     options: preferences(), day: 0, resources: bundleA.resources }
   show(state, main, dialog, record().navigate)
-  const trigger = main.nodes().find(n => n.textContent === 'Print or save as PDF')
+  const trigger = main.nodes().find(n => n.textContent === 'PDF')
   assert.ok(trigger, 'print button is shown in the week header')
   assert.equal(printed, 0)
   trigger.click()
@@ -673,4 +673,17 @@ test('detailed aggregate tiles grow with their associations; only their track gr
   for (const other of main.nodes().filter(n => n.className === 'track' && n !== track)) {
     assert.equal(other.style.height, undefined, 'other tracks keep their height')
   }
+})
+
+test('secondary actions and fidelity start collapsed while save stays accessible', t => {
+  const { main, dialog } = domFixture(t)
+  show({ language: 'en', index, bundle: { ...bundleA, activities: a }, day: 0, options: preferences(),
+    editor: { dirty: true } }, main, dialog, record().navigate)
+  const section = name => main.nodes().find(n => n.className === name)
+  assert.ok(!section('source-info').open)
+  assert.ok(texts(section('source-info')).includes('Source fidelity'))
+  assert.ok(!section('secondary-actions').open)
+  assert.ok(texts(section('secondary-actions')).includes('New week'))
+  assert.ok(section('row planner-actions').children.some(n => n.textContent === 'Save' && !n.disabled))
+  assert.ok(texts(main).includes('Unsaved changes'))
 })

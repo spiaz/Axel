@@ -1,5 +1,6 @@
 // Only interface strings and documented codes go through the dictionary.
 const fr = {
+  Source: "Source", "More actions": "Autres actions", "Previous week": "Semaine précédente", "Next week": "Semaine suivante",
   'New week': 'Nouvelle semaine', Draft: 'Brouillon', 'Create draft': 'Créer le brouillon',
   'Save as template': 'Créer un modèle de cette semaine', 'Template name': 'Nom du modèle',
   'Create template': 'Créer le modèle', Templates: 'Modèles', Delete: 'Supprimer',
