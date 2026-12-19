@@ -554,16 +554,24 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     lanes: lanesFor(items, options, resources), open: members => details(dialog, { ...state, redraw: render }, members)
   }
   const s = week.summary
-  const bar = element('div', '', 'row')
+  const bar = element('div', '', 'row planner-bar')
   const period = weekly ? dayLabel(week, 0) + ' – ' + dayLabel(week, 6) : dayLabel(week, day)
   bar.append(element('h1', period + ' · ' + t('Seasonal week') + ' ' + week.code),
-    element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone),
     element('div', '', 'push'))
   if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
   if (index.weeks.length > 2) {
+    const ordered = [...index.weeks].sort((a, b) => a.dateStart.localeCompare(b.dateStart))
+    const position = ordered.findIndex(entry => entry.code === week.code)
+    function step(delta, label) {
+      const target = ordered[position + delta]
+      const arrow = button(delta < 0 ? '‹' : '›', () => navigate(target.code, day))
+      arrow.setAttribute('aria-label', t(label))
+      arrow.disabled = !target
+      return arrow
+    }
     const select = element('select')
     select.setAttribute('aria-label', t('Week'))
-    for (const entry of [...index.weeks].sort((a, b) => a.dateStart.localeCompare(b.dateStart))) {
+    for (const entry of ordered) {
       const option = element('option', [entry.code, entry.dateStart, entry.status === 'draft' && t('Draft')].filter(Boolean).join(' · '))
       option.value = entry.code
       select.append(option)
@@ -574,7 +582,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
       select.value = week.code
       navigate(code, day)
     })
-    bar.append(select)
+    bar.append(step(-1, 'Previous week'), select, step(1, 'Next week'))
   } else {
     for (const entry of index.weeks)
       bar.append(button(t('Week') + ' ' + entry.code, () => navigate(entry.code, day),
@@ -588,7 +596,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     locale: language === 'fr' ? 'fr-CH' : 'en-GB',
     printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB', { timeZone: bundle.timezone }) })
   const pdfMenu = printMenu(document, {
-    label: t('Print or save as PDF'),
+    label: 'PDF',
     items: [
       { label: t('Current view and filters'), run: () => printSheet(document, document.getElementById('print-sheet'),
         sheetModel(printInput(), t, dayName), t) },
@@ -599,6 +607,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
       } }
     ]
   })
+  pdfMenu.element.children[0].setAttribute('title', t('Print or save as PDF'))
   bar.append(pdfMenu.element)
   const counts = element('section', '', 'panel fidelity')
   if (!s) counts.append(element('b', t('No imported source for this week.')))
@@ -606,14 +615,21 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     element('p', s.blocks + ' ' + t('source blocks') + ' · ' + s.alternativeBlocks + ' ' + t('flagged alternative')),
     element('p', s.activities + ' ' + t('source activities') + ' · ' + s.alternativeActivities + ' ' + t('in alternative blocks')),
     element('p', s.retainedForOccupancy + ' ' + t('retained for possible occupancy indicators (non-alternative, timed)')))
-  counts.append(element('b', t('Shown') + ' · ' + count(items.length), 'tag active'))
-  main.replaceChildren(bar, counts)
+  counts.append(element('small', t('ISO week') + ' ' + week.isoWeek + ' · ' + t('Monday') + ' ' + week.dateStart + ' · ' + bundle.timezone))
+  const source = element('details', '', 'source-info')
+  source.append(element('summary', t('Source')), counts)
+  const actions = element('div', '', 'row planner-actions')
+  const toolbar = element('div', '', 'row planner-heading')
+  toolbar.append(bar, actions)
+  main.replaceChildren(toolbar)
   if (state.editor) {
     const { editor } = state
-    const tools = element('section', '', 'panel row editing')
+    const more = element('details', '', 'secondary-actions')
+    const tools = element('section', '', 'row editing')
+    more.append(element('summary', t('More actions')), tools)
     tools.append(element('b', t('Working schedule') + ' · ' + count(all.length)),
       element('small', '+ ' + t('Created') + ' · ✎ ' + t('Modified')))
-    if (options.view === 'groups') tools.append(element('small', t('Group view is read-only.')))
+    if (options.view === 'groups') actions.append(element('small', t('Group view is read-only.')))
     else {
       const create = button(t('New activity'), () => openForm(dialog, state, 'create'))
       const save = button(t('Save'), () => editor.submit({ action: 'save' }), 'primary')
@@ -622,7 +638,9 @@ export function show(state, main, dialog, navigate, render = () => {}) {
       const newWeek = button(t('New week'), () => weekForm(dialog, state))
       const snapshot = button(t('Save as template'), () => weekForm(dialog, state, true))
       newWeek.disabled = snapshot.disabled = editor.busy
-      tools.append(create, newWeek, snapshot, save)
+      create.className = 'primary'
+      actions.append(create, save)
+      tools.append(newWeek, snapshot)
       const entries = index.templates ?? []
       const menu = element('details')
       menu.append(element('summary', t('Templates') + ' (' + entries.length + ')'))
@@ -638,17 +656,19 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     }
     const status = element('strong', [editor.dirty && t('Unsaved changes'), t(editor.message)].filter(Boolean).join(' · '))
     status.setAttribute('role', 'status')
-    tools.append(status)
+    actions.append(more)
     const cancelled = bundle.activities.filter(a => a.cancelled)
     const list = element('details')
     list.append(element('summary', t('Cancelled activities') + ' (' + cancelled.length + ')'))
     for (const item of cancelled) list.append(button([dayLabel(week, item.day), timing(item),
       ctx.lists.resources.get(item.resource), t(item.label)].join(' · '), () => ctx.open([item])))
     tools.append(list)
-    main.append(tools)
+    main.append(status)
   }
   if (week.reviewPending) main.append(element('p', t('The second source sheet has not been reconciled.'), 'notice'))
-  main.append(controls(options, ctx.lists, render))
+  const settings = controls(options, ctx.lists, render)
+  settings.append(element('b', t('Shown') + ' · ' + count(items.length), 'tag active'), source)
+  main.append(settings)
   const goDay = i => {
     options.period = 'day'
     navigate(week.code, i)

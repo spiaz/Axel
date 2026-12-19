@@ -423,7 +423,7 @@ Use the individual daily detail actions for business operations.
 
 ## Printable weekly sheet
 
-The **Print or save as PDF** button in the week header opens the browser print dialog
+The **PDF** menu (choose the current view) in the week header opens the browser print dialog
 with a weekly sheet. It follows the view (resources, coaches or groups) and the filters
 on screen, and always covers the whole week. Choose A4 landscape and "Save as PDF".
 

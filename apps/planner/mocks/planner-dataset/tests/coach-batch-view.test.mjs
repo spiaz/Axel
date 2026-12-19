@@ -48,7 +48,7 @@ function setup(t, source = bundle) {
 test('the coach action prints one section per active coach, in one print dialog', t => {
   const { main, host, printed } = setup(t)
   const nodes = () => main.nodes()
-  nodes().find(n => n.textContent === 'Print or save as PDF').click()
+  nodes().find(n => n.textContent === 'PDF').click()
   assert.equal(printed(), 0, 'the menu opens first')
   nodes().find(n => n.textContent === 'All coaches of the week').click()
   assert.equal(printed(), 1)
@@ -60,7 +60,7 @@ test('the coach action prints one section per active coach, in one print dialog'
 test('a week without active coach prints nothing and says so', t => {
   const empty = { ...bundle, activities: [], week: { ...bundle.week, blocks: [] } }
   const { main, host, printed } = setup(t, empty)
-  main.nodes().find(n => n.textContent === 'Print or save as PDF').click()
+  main.nodes().find(n => n.textContent === 'PDF').click()
   main.nodes().find(n => n.textContent === 'All coaches of the week').click()
   assert.equal(printed(), 0)
   assert.equal(host.children.length, 0)
@@ -69,7 +69,7 @@ test('a week without active coach prints nothing and says so', t => {
 
 test('the current-view action still prints a single sheet', t => {
   const { main, host, printed } = setup(t)
-  main.nodes().find(n => n.textContent === 'Print or save as PDF').click()
+  main.nodes().find(n => n.textContent === 'PDF').click()
   main.nodes().find(n => n.textContent === 'Current view and filters').click()
   assert.equal(printed(), 1)
   assert.equal(host.children.length, 1)
