@@ -24,3 +24,6 @@ __pycache__/
 /apps/planner/mocks/planner-dataset/**/*-working*.json
 /apps/planner/mocks/planner-dataset/**/*.json.bak
 /apps/planner/mocks/planner-dataset/**/*.json.*tmp
+
+# Local results of the database qualification (make db-qualify)
+/tests/integration/db/results/
