@@ -1,5 +1,6 @@
 // Only interface strings and documented codes go through the dictionary.
 const fr = {
+  'Private lessons': 'Cours privés', 'View assignments': 'Voir les affectations',
   Source: "Source", "More actions": "Autres actions", "Previous week": "Semaine précédente", "Next week": "Semaine suivante",
   'New week': 'Nouvelle semaine', Draft: 'Brouillon', 'Create draft': 'Créer le brouillon',
   'Save as template': 'Créer un modèle de cette semaine', 'Template name': 'Nom du modèle',
@@ -100,7 +101,8 @@ const fr = {
     'Les participants aux cours privés sont affichés sous la forme prénom et initiale du nom.',
   Autonomy: 'Autonomie', Resurfacing: 'Surfaçage', Unspecified: 'Non précisé',
   'Select an activity for details.': 'Sélectionnez une activité pour les détails.',
-  'B = block window, A = activity times, B/A = mixed.': 'B = plage du bloc, A = horaires propres, B/A = mixte.',
+  '≈ Block time, individual duration unconfirmed.': '≈ Plage du bloc, durée individuelle à confirmer.',
+  Mixed: 'Mixte', 'Previous slot': 'Créneau précédent', 'Next slot': 'Créneau suivant',
   '× = count, ′ = duration, CP = private lesson, AUT = autonomy.': '× = nombre, ′ = durée, CP = cours privé, AUT = autonomie.',
   'Dashed outline = alternative. ? = uncertainty.': 'Contour en pointillés = alternative. ? = incertitude.',
   listed: 'répertorié', matched: 'identifié', ambiguous: 'ambigu', free: 'libre', unspecified: 'non précisé',
