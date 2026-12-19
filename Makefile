@@ -2,7 +2,7 @@ TEST_DB_PORT ?= 55433
 
 test_compose = AXEL_DB_PORT=$(TEST_DB_PORT) docker compose -p axel-test
 
-.PHONY: dev test reset-test db-qualify db-qualify-pg17
+.PHONY: dev test reset-test db-qualify db-qualify-pg17 importer-qualify
 
 dev:
 	docker compose -p axel-dev up -d --wait --wait-timeout 60
@@ -26,3 +26,8 @@ db-qualify:
 # postgres:17 image is already present locally (nothing is pulled).
 db-qualify-pg17:
 	tests/integration/db/run.sh pg17
+
+# Dry-run qualification of the Planner JSON importer: synthetic data, no
+# database and no container. See backend/importer/README.md.
+importer-qualify:
+	node backend/importer/tests/qualify.mjs

@@ -1,0 +1,361 @@
+{
+  "version": 3,
+  "source": {
+    "classification": "synthetic",
+    "extractionVersion": "gold-1",
+    "reference": {
+      "resources": [
+        {
+          "id": "RES-B",
+          "name": "Rink B",
+          "kind": "ice"
+        },
+        {
+          "id": "RES-A",
+          "name": "Rink A"
+        }
+      ],
+      "coaches": [
+        {
+          "id": "COA-1",
+          "label": "Coach One"
+        },
+        {
+          "id": "COA-2",
+          "label": "Coach Two"
+        }
+      ],
+      "skaters": [
+        {
+          "id": "SKA-1",
+          "label": "Ada Example"
+        },
+        {
+          "id": "SKA-2",
+          "label": "Bob"
+        }
+      ],
+      "groups": [
+        {
+          "id": "GRP-1",
+          "name": "Group One",
+          "division": "D",
+          "packages": [
+            "P"
+          ],
+          "slots": []
+        }
+      ]
+    },
+    "schedules": [
+      {
+        "schema_version": 1,
+        "season": "2031-2032",
+        "section": "GOLD",
+        "classification": "synthetic",
+        "timezone": "Europe/Zurich",
+        "day_index": "Monday=0 to Sunday=6",
+        "week": "GW10",
+        "date_start": "2032-03-01",
+        "blocks": [
+          {
+            "id": "B1",
+            "day": 0,
+            "start": "09:00",
+            "end": "10:00",
+            "resource_id": "RES-A",
+            "source_cell": "A1",
+            "scope_review": "check",
+            "activities": [
+              {
+                "type": "cp",
+                "coach_ids": [
+                  "COA-1"
+                ],
+                "participants": [
+                  {
+                    "skater_id": "SKA-1",
+                    "status": "matched",
+                    "label": "printed"
+                  },
+                  {
+                    "status": "ambiguous",
+                    "candidates": [
+                      "SKA-1",
+                      "SKA-2"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "autonomy",
+                "start": null,
+                "end": null,
+                "coach_ids": null,
+                "group_ids": []
+              }
+            ]
+          },
+          {
+            "id": "B2",
+            "day": 1,
+            "start": null,
+            "end": null,
+            "resource_id": "RES-B",
+            "alternate_yodli_column": true,
+            "activities": [
+              {
+                "type": "group_or_off_ice",
+                "start": "18:00",
+                "end": "24:00",
+                "group_ids": [
+                  "GRP-7"
+                ],
+                "group_reference_unresolved": true,
+                "coach_ids": [],
+                "status": "unspecified"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "origin": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",0]",
+      "fields": {
+        "week": "GW10",
+        "day": 0,
+        "resource": "RES-A",
+        "type": "cp",
+        "span": {
+          "start": 540,
+          "end": 600
+        },
+        "coaches": [
+          "COA-1"
+        ],
+        "groups": [],
+        "comment": "note"
+      },
+      "cancelled": false,
+      "explicit": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "origin": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",1]",
+      "fields": {
+        "week": "GW10",
+        "day": 0,
+        "resource": "RES-A",
+        "type": "autonomy",
+        "span": null,
+        "coaches": [],
+        "groups": [],
+        "comment": ""
+      },
+      "cancelled": false,
+      "explicit": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "origin": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B2\",0]",
+      "fields": {
+        "week": "GD11",
+        "day": 2,
+        "resource": "RES-A",
+        "type": "group_or_off_ice",
+        "span": {
+          "start": 1080,
+          "end": 1440
+        },
+        "coaches": [],
+        "groups": [
+          "GRP-7"
+        ],
+        "comment": ""
+      },
+      "cancelled": true,
+      "explicit": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "origin": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",0]",
+      "fields": {
+        "week": "GW10",
+        "day": 0,
+        "resource": "RES-A",
+        "type": "cp",
+        "span": {
+          "start": 570,
+          "end": 600
+        },
+        "coaches": [],
+        "groups": [],
+        "comment": ""
+      },
+      "cancelled": false,
+      "explicit": true,
+      "splitFrom": "00000000-0000-4000-8000-000000000001",
+      "participantItems": [
+        {
+          "skaterId": null,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "origin": null,
+      "cancelled": false,
+      "explicit": true,
+      "copiedParticipants": [
+        "SKA-1",
+        null
+      ],
+      "fields": {
+        "week": "GW10",
+        "day": 3,
+        "resource": "RES-B",
+        "type": "cp",
+        "span": {
+          "start": 600,
+          "end": 660
+        },
+        "coaches": [
+          "COA-2"
+        ],
+        "groups": [
+          "GRP-1"
+        ],
+        "comment": ""
+      },
+      "replacedBy": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "origin": null,
+      "cancelled": false,
+      "explicit": true,
+      "participantItems": [],
+      "fields": {
+        "week": "GW10",
+        "day": 3,
+        "resource": "RES-B",
+        "type": "cp",
+        "span": {
+          "start": 600,
+          "end": 660
+        },
+        "coaches": [
+          "COA-1",
+          "COA-2"
+        ],
+        "groups": [],
+        "comment": ""
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "origin": null,
+      "cancelled": false,
+      "explicit": false,
+      "fields": {
+        "week": "GD11",
+        "day": 0,
+        "resource": "RES-A",
+        "type": "autonomy",
+        "span": null,
+        "coaches": [],
+        "groups": [],
+        "comment": ""
+      },
+      "copiedFrom": {
+        "week": "GW10",
+        "activityId": "00000000-0000-4000-8000-000000000002",
+        "timeSource": "unknown",
+        "span": null,
+        "sourceKey": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",1]"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "origin": null,
+      "cancelled": false,
+      "explicit": false,
+      "fields": {
+        "week": "GD11",
+        "day": 0,
+        "resource": "RES-A",
+        "type": "cp",
+        "span": {
+          "start": 540,
+          "end": 600
+        },
+        "coaches": [
+          "COA-1"
+        ],
+        "groups": [],
+        "comment": ""
+      },
+      "copiedFrom": {
+        "week": "GW10",
+        "activityId": "00000000-0000-4000-8000-000000000001",
+        "timeSource": "block",
+        "span": {
+          "start": 540,
+          "end": 600
+        },
+        "sourceKey": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",0]",
+        "templateId": "00000000-0000-4000-8000-000000000099",
+        "templateName": "Old"
+      }
+    }
+  ],
+  "drafts": [
+    {
+      "code": "GD11",
+      "dateStart": "2032-03-08",
+      "isoWeek": 11,
+      "status": "draft"
+    }
+  ],
+  "templates": [
+    {
+      "id": "00000000-0000-4000-8000-000000000090",
+      "name": "Base",
+      "week": "GW10",
+      "items": [
+        {
+          "fields": {
+            "week": "GW10",
+            "day": 0,
+            "resource": "RES-A",
+            "type": "cp",
+            "span": {
+              "start": 540,
+              "end": 600
+            },
+            "coaches": [
+              "COA-1"
+            ],
+            "groups": [],
+            "comment": "note"
+          },
+          "copiedFrom": {
+            "week": "GW10",
+            "activityId": "00000000-0000-4000-8000-000000000001",
+            "timeSource": "block",
+            "span": {
+              "start": 540,
+              "end": 600
+            },
+            "sourceKey": "[\"gold-1\",\"2031-2032\",\"GW10\",\"B1\",0]"
+          }
+        }
+      ]
+    }
+  ]
+}

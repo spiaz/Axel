@@ -1,0 +1,696 @@
+{
+  "tool": "axel-remote-structure-check/0.3",
+  "privacy": "No identifiers, labels, names, comments or times are printed. Categorical values are whitelisted.",
+  "node": "v24.24.0",
+  "generatedAt": "2026-12-19T05:04:26.418Z",
+  "files": {
+    "source": {
+      "bytes": 1598,
+      "mode": "0664",
+      "modified": "2026-12-19T05:02:39.645Z",
+      "sha256": "3f2e057400d429c3e41fe225c589711b8db6f12baade5d6490e7b067ce2ea29c"
+    },
+    "working": {
+      "bytes": 8274,
+      "mode": "0664",
+      "modified": "2026-12-19T05:02:39.673Z",
+      "sha256": "5fa4a07ebb63a423fbbe481a52e88528f20ff434e9402e3997172de8cd46e980"
+    }
+  },
+  "expectedHashes": {
+    "source": "not provided",
+    "working": "not provided"
+  },
+  "sourceFile": {
+    "topKeys": [
+      "classification",
+      "extractionVersion",
+      "reference",
+      "schedules"
+    ],
+    "extractionVersion": "gold-1",
+    "classification": "synthetic",
+    "latestWeekStart": "2032-03-01",
+    "weeks": [
+      {
+        "week": "GW10",
+        "dateStart": "2032-03-01",
+        "monday": true,
+        "isoWeek": 10,
+        "schemaVersion": 1,
+        "season": "2031-2032",
+        "section": "GOLD",
+        "timezone": "Europe/Zurich",
+        "dayIndex": "Monday=0 to Sunday=6",
+        "classification": "synthetic",
+        "blocks": 2,
+        "activities": 3,
+        "alternateBlocks": 1,
+        "activitiesInAlternateBlocks": 1,
+        "blocksWithUnknownTime": 1,
+        "scopeReviewBlocks": 1,
+        "uncertainSourceBlocks": 0
+      }
+    ],
+    "blockKeys": {
+      "objects": 2,
+      "keys": {
+        "activities": 2,
+        "alternate_yodli_column": 1,
+        "day": 2,
+        "end": 2,
+        "id": 2,
+        "resource_id": 2,
+        "scope_review": 1,
+        "source_cell": 1,
+        "start": 2
+      }
+    },
+    "activityKeys": {
+      "objects": 3,
+      "keys": {
+        "coach_ids": 3,
+        "end": 2,
+        "group_ids": 2,
+        "group_reference_unresolved": 1,
+        "participants": 1,
+        "start": 2,
+        "status": 1,
+        "type": 3
+      }
+    },
+    "participantKeys": {
+      "objects": 2,
+      "keys": {
+        "candidates": 1,
+        "label": 1,
+        "skater_id": 1,
+        "status": 2
+      }
+    },
+    "enums": {
+      "activityType": {
+        "autonomy": 1,
+        "cp": 1,
+        "group_or_off_ice": 1
+      },
+      "activityStatus": {
+        "<absent>": 2,
+        "unspecified": 1
+      },
+      "subtype": {
+        "<absent>": 3
+      },
+      "assignmentGranularity": {
+        "<absent>": 3
+      },
+      "participantStatus": {
+        "ambiguous": 1,
+        "matched": 1
+      }
+    },
+    "participantShape": {
+      "withSkaterId": 1,
+      "withoutSkaterId": 1,
+      "withCandidates": 1,
+      "candidateEntries": 2,
+      "withLabel": 1,
+      "statusBySkaterPresence": {
+        "matched": {
+          "withSkater": 1,
+          "withoutSkater": 0
+        },
+        "ambiguous": {
+          "withSkater": 0,
+          "withoutSkater": 1
+        }
+      }
+    },
+    "listStates": {
+      "coaches": {
+        "listed": 1,
+        "none": 1,
+        "unknown": 1
+      },
+      "groups": {
+        "absent": 1,
+        "listed": 1,
+        "none": 1
+      },
+      "participants": {
+        "absent": 2,
+        "listed": 1
+      }
+    },
+    "timeSources": {
+      "activity": 1,
+      "block": 1,
+      "unknown": 1
+    },
+    "ownTimeOutsideBlock": 0,
+    "activitiesWithOwnTimeKeys": 2,
+    "ownTimeStates": {
+      "absent": 1,
+      "explicitUnknown": 1,
+      "known": 1,
+      "other": 0
+    },
+    "explicitUnknownOwnTimeInTimedBlock": 1,
+    "unresolvedReferences": {
+      "groupIdsNotInReference": 1,
+      "activitiesFlaggedGroupReferenceUnresolved": 1,
+      "coachIdsNotInReference": 0
+    },
+    "reference": {
+      "resources": 2,
+      "coaches": 2,
+      "groups": 1,
+      "skaters": 2,
+      "resourceKeys": {
+        "id": 2,
+        "kind": 1,
+        "name": 2
+      },
+      "coachKeys": {
+        "id": 2,
+        "label": 2
+      },
+      "groupKeys": {
+        "division": 1,
+        "id": 1,
+        "name": 1,
+        "packages": 1,
+        "slots": 1
+      },
+      "skaterKeys": {
+        "id": 2,
+        "label": 2
+      },
+      "resourceKindValues": {
+        "<absent>": 1,
+        "ice": 1
+      }
+    }
+  },
+  "embeddedSource": {
+    "topKeys": [
+      "classification",
+      "extractionVersion",
+      "reference",
+      "schedules"
+    ],
+    "extractionVersion": "gold-1",
+    "classification": "synthetic",
+    "latestWeekStart": "2032-03-01",
+    "weeks": [
+      {
+        "week": "GW10",
+        "dateStart": "2032-03-01",
+        "monday": true,
+        "isoWeek": 10,
+        "schemaVersion": 1,
+        "season": "2031-2032",
+        "section": "GOLD",
+        "timezone": "Europe/Zurich",
+        "dayIndex": "Monday=0 to Sunday=6",
+        "classification": "synthetic",
+        "blocks": 2,
+        "activities": 3,
+        "alternateBlocks": 1,
+        "activitiesInAlternateBlocks": 1,
+        "blocksWithUnknownTime": 1,
+        "scopeReviewBlocks": 1,
+        "uncertainSourceBlocks": 0
+      }
+    ],
+    "blockKeys": {
+      "objects": 2,
+      "keys": {
+        "activities": 2,
+        "alternate_yodli_column": 1,
+        "day": 2,
+        "end": 2,
+        "id": 2,
+        "resource_id": 2,
+        "scope_review": 1,
+        "source_cell": 1,
+        "start": 2
+      }
+    },
+    "activityKeys": {
+      "objects": 3,
+      "keys": {
+        "coach_ids": 3,
+        "end": 2,
+        "group_ids": 2,
+        "group_reference_unresolved": 1,
+        "participants": 1,
+        "start": 2,
+        "status": 1,
+        "type": 3
+      }
+    },
+    "participantKeys": {
+      "objects": 2,
+      "keys": {
+        "candidates": 1,
+        "label": 1,
+        "skater_id": 1,
+        "status": 2
+      }
+    },
+    "enums": {
+      "activityType": {
+        "autonomy": 1,
+        "cp": 1,
+        "group_or_off_ice": 1
+      },
+      "activityStatus": {
+        "<absent>": 2,
+        "unspecified": 1
+      },
+      "subtype": {
+        "<absent>": 3
+      },
+      "assignmentGranularity": {
+        "<absent>": 3
+      },
+      "participantStatus": {
+        "ambiguous": 1,
+        "matched": 1
+      }
+    },
+    "participantShape": {
+      "withSkaterId": 1,
+      "withoutSkaterId": 1,
+      "withCandidates": 1,
+      "candidateEntries": 2,
+      "withLabel": 1,
+      "statusBySkaterPresence": {
+        "matched": {
+          "withSkater": 1,
+          "withoutSkater": 0
+        },
+        "ambiguous": {
+          "withSkater": 0,
+          "withoutSkater": 1
+        }
+      }
+    },
+    "listStates": {
+      "coaches": {
+        "listed": 1,
+        "none": 1,
+        "unknown": 1
+      },
+      "groups": {
+        "absent": 1,
+        "listed": 1,
+        "none": 1
+      },
+      "participants": {
+        "absent": 2,
+        "listed": 1
+      }
+    },
+    "timeSources": {
+      "activity": 1,
+      "block": 1,
+      "unknown": 1
+    },
+    "ownTimeOutsideBlock": 0,
+    "activitiesWithOwnTimeKeys": 2,
+    "ownTimeStates": {
+      "absent": 1,
+      "explicitUnknown": 1,
+      "known": 1,
+      "other": 0
+    },
+    "explicitUnknownOwnTimeInTimedBlock": 1,
+    "unresolvedReferences": {
+      "groupIdsNotInReference": 1,
+      "activitiesFlaggedGroupReferenceUnresolved": 1,
+      "coachIdsNotInReference": 0
+    },
+    "reference": {
+      "resources": 2,
+      "coaches": 2,
+      "groups": 1,
+      "skaters": 2,
+      "resourceKeys": {
+        "id": 2,
+        "kind": 1,
+        "name": 2
+      },
+      "coachKeys": {
+        "id": 2,
+        "label": 2
+      },
+      "groupKeys": {
+        "division": 1,
+        "id": 1,
+        "name": 1,
+        "packages": 1,
+        "slots": 1
+      },
+      "skaterKeys": {
+        "id": 2,
+        "label": 2
+      },
+      "resourceKindValues": {
+        "<absent>": 1,
+        "ice": 1
+      }
+    }
+  },
+  "working": {
+    "topKeys": [
+      "activities",
+      "drafts",
+      "source",
+      "templates",
+      "version"
+    ],
+    "version": 3,
+    "embeddedSource": {
+      "sha256OfCanonicalJson": "330d3f3d15ba5fc44a5064b7ec4dee939eca5041391c0d151a632844d8ce7212",
+      "equalsSourceFile": true
+    },
+    "rows": 8,
+    "rowKeys": {
+      "objects": 8,
+      "keys": {
+        "cancelled": 8,
+        "copiedFrom": 2,
+        "copiedParticipants": 1,
+        "explicit": 8,
+        "fields": 8,
+        "id": 8,
+        "origin": 8,
+        "participantItems": 2,
+        "replacedBy": 1,
+        "splitFrom": 1
+      }
+    },
+    "fieldKeys": {
+      "objects": 8,
+      "keys": {
+        "coaches": 8,
+        "comment": 8,
+        "day": 8,
+        "groups": 8,
+        "resource": 8,
+        "span": 8,
+        "type": 8,
+        "week": 8
+      }
+    },
+    "copiedFromKeys": {
+      "objects": 2,
+      "keys": {
+        "activityId": 2,
+        "sourceKey": 2,
+        "span": 2,
+        "templateId": 1,
+        "templateName": 1,
+        "timeSource": 2,
+        "week": 2
+      }
+    },
+    "rowsPerWeek": {
+      "GD11": 3,
+      "GW10": 5
+    },
+    "visibleRowsPerWeek": {
+      "GD11": 2,
+      "GW10": 4
+    },
+    "sourceRowsPerOriginWeek": {
+      "GW10": 4
+    },
+    "provenance": {
+      "sourcePrimary": 3,
+      "splitParts": 1,
+      "weekCopies": 1,
+      "templateCopies": 1,
+      "createdOrDuplicated": 2,
+      "withCopiedParticipantsKey": 1,
+      "copiesOfCopiesWithoutSourceKey": 0,
+      "copiesWithDeletedTemplate": 1,
+      "rowsMovedFromTheirOriginWeek": 1,
+      "sourceRowsWithChangedFields": 2
+    },
+    "lifecycle": {
+      "cancelled": 1,
+      "explicit": 3,
+      "replaced": 1,
+      "distinctMergeTargets": 1,
+      "longestMergeChain": 1,
+      "longestSplitChain": 1
+    },
+    "types": {
+      "values": {
+        "autonomy": 2,
+        "cp": 5,
+        "group_or_off_ice": 1
+      },
+      "unrecognised": 0
+    },
+    "times": {
+      "derivedTimeSource": {
+        "activity": 4,
+        "block": 2,
+        "unknown": 2
+      },
+      "nullInterval": 2,
+      "endAtMidnight1440": 1,
+      "notOnFiveMinuteGrid": 0
+    },
+    "comments": {
+      "nonEmpty": 1
+    },
+    "effectiveListStates": {
+      "coaches": {
+        "listed": 4,
+        "none": 2,
+        "unknown": 2
+      },
+      "groups": {
+        "absent": 3,
+        "listed": 2,
+        "none": 3
+      }
+    },
+    "emptyListsInRows": {
+      "coaches": 4,
+      "groups": 6
+    },
+    "participants": {
+      "effectiveSource": {
+        "copiedParticipants": 1,
+        "none-available": 2,
+        "participantItems": 2,
+        "source": 3
+      },
+      "effectiveState": {
+        "absent": 4,
+        "listed": 3,
+        "none": 1
+      },
+      "rowsWithParticipantItems": 2,
+      "rowsWithEmptyParticipantItems": 1,
+      "participantItemStatus": {
+        "ambiguous": 1
+      },
+      "participantItemsWithoutSkater": 1,
+      "participantItemStatusBySkaterPresence": {
+        "ambiguous": {
+          "withSkater": 0,
+          "withoutSkater": 1
+        }
+      },
+      "copiedParticipantEntries": 2,
+      "copiedParticipantNullEntries": 1
+    },
+    "drafts": [
+      {
+        "code": "GD11",
+        "dateStart": "2032-03-08",
+        "isoWeek": 11,
+        "isoWeekMatchesDate": true,
+        "monday": true,
+        "status": {
+          "draft": 1
+        },
+        "daysAfterLatestSourceWeek": 7,
+        "seasonUsedByPlanner": "2031-2032",
+        "rowsInWeek": 3
+      }
+    ],
+    "templates": {
+      "count": 1,
+      "itemsPerTemplate": [
+        1
+      ],
+      "templateKeys": {
+        "id": 1,
+        "items": 1,
+        "name": 1,
+        "week": 1
+      },
+      "itemKeys": {
+        "copiedFrom": 1,
+        "fields": 1
+      },
+      "itemFieldKeys": {
+        "coaches": 1,
+        "comment": 1,
+        "day": 1,
+        "groups": 1,
+        "resource": 1,
+        "span": 1,
+        "type": 1,
+        "week": 1
+      },
+      "itemCopiedFromKeys": {
+        "activityId": 1,
+        "sourceKey": 1,
+        "span": 1,
+        "timeSource": 1,
+        "week": 1
+      }
+    }
+  },
+  "artpocReference": "not provided",
+  "integrity": {
+    "checks": [
+      {
+        "name": "working version is 1, 2 or 3",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "version 3 has drafts and templates arrays; earlier versions have neither",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "copy provenance appears only in version 3 files",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "row ids are UUIDs",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "row ids are unique",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "source projection identifiers are unique",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "block ids are unique within each week",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "every non-null origin resolves to a source activity",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "every source activity has exactly one primary row",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "split parts exist only with an existing parent sharing the same origin",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "replaced rows point to an existing row and are not cancelled",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "no cycle in merge chains",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "no cycle in split chains",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "row lifecycle flags are booleans; week, day, resource, type and comment are valid",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "copy provenance is complete and resolvable",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "time intervals are integers with 0 <= start < end <= 1440",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "rows that are not explicit keep their initial interval",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "explicit rows always have an interval",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "comments are at most 2000 characters",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "coach and group lists are unique and resolved, or tolerated from their reference activity",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "participant items and copied participants are valid",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "draft weeks: Monday start, ISO week consistent, status draft, valid code",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "week codes are unique without case and start dates are unique",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "templates are valid, uniquely named without case and reference existing rows",
+        "pass": true,
+        "failures": 0
+      },
+      {
+        "name": "embedded source equals the source file (informational: the planner uses the embedded source)",
+        "pass": true,
+        "failures": 0,
+        "informational": true
+      }
+    ],
+    "allPass": true
+  }
+}

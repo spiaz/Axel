@@ -1,0 +1,8 @@
+{
+  "profileVersion": 1,
+  "organisation": { "code": "GOLD-ORG", "name": "Gold Organisation" },
+  "section": { "code": "GOLD", "name": "Gold Section" },
+  "season": { "startsOn": "2031-08-01", "endsOn": "2032-07-31" },
+  "affiliationStart": { "rule": "earliest-week" },
+  "skaterLabelForm": "planner-display"
+}
