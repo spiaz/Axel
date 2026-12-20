@@ -151,26 +151,63 @@ async function browser() {
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
   let id = 0
   const waiting = new Map()
-  ws.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id) }
+  // Browser-side problems, kept for the diagnosis. The access code is redacted from everything stored.
+  const events = []
+  const note = text => events.push(text.split(CODE).join('[code]').slice(0, 400))
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data)
+    if (m.id === undefined) {
+      const p = m.params ?? {}
+      if (m.method === 'Runtime.exceptionThrown') note('exception: ' + (p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text))
+      else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(p.type)) note('console.' + p.type + ': ' + (p.args ?? []).map(a => a.value ?? a.description).join(' '))
+      else if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(p.entry?.level)) note('log ' + p.entry.level + ': ' + p.entry.text + ' ' + (p.entry.url ?? ''))
+      else if (m.method === 'Network.responseReceived' && p.response.status >= 400) note('http ' + p.response.status + ' ' + new URL(p.response.url).pathname)
+      else if (m.method === 'Network.loadingFailed') note('network failure: ' + p.errorText)
+      return
+    }
+    waiting.get(m.id)?.(m)
+    waiting.delete(m.id)
+  }
   const send = (method, params = {}) => new Promise((ok, no) => {
     waiting.set(++id, m => m.error ? no(new Error(method + ': ' + m.error.message)) : ok(m.result))
     ws.send(JSON.stringify({ id, method, params }))
   })
-  const run = async expression => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value
-  const until = async (expression, what) => { for (let i = 0; i < 100; i++) { if (await run(expression)) return; await sleep(100) } throw new Error('Timed out: ' + what) }
-  return { dir, send, run, until, close: () => { ws.close(); child.kill() } }
+  for (const domain of ['Runtime', 'Log', 'Network', 'Page']) await send(domain + '.enable')
+  const run = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (r.exceptionDetails) throw new Error('Page script failed: ' + (r.exceptionDetails.exception?.description ?? r.exceptionDetails.text))
+    return r.result.value
+  }
+  const until = async (expression, what) => { for (let i = 0; i < 150; i++) { if (await run(expression)) return; await sleep(100) } throw new Error('Timed out: ' + what) }
+  // Screenshot, DOM without form values, page state and browser errors, written to the private directory.
+  async function diagnose(reason) {
+    const state = await run(`JSON.stringify({ url: location.pathname, login: document.querySelector('form')?.isConnected ?? false,
+      alert: document.querySelector('form [role=alert]')?.textContent ?? null, status: document.querySelector('#status')?.textContent ?? null,
+      menus: document.querySelectorAll('.print-menu').length, switchers: document.querySelectorAll('.switcher').length })`).catch(() => '{}')
+    const dom = await run(`(() => { const c = document.documentElement.cloneNode(true); c.querySelectorAll('input').forEach(i => i.removeAttribute('value')); return c.outerHTML })()`).catch(() => '')
+    writeFileSync(join(dir, 'diagnosis.txt'), [reason, state, ...events].join('\n') + '\n', { mode: 0o600 })
+    writeFileSync(join(dir, 'dom.html'), dom.split(CODE).join('[code]'), { mode: 0o600 })
+    const shot = await send('Page.captureScreenshot', { format: 'png' }).catch(() => null)
+    if (shot) writeFileSync(join(dir, 'screen.png'), Buffer.from(shot.data, 'base64'), { mode: 0o600 })
+    return { state, events }
+  }
+  return { dir, send, run, until, diagnose, close: () => { ws.close(); child.kill() } }
 }
 
+// Ephemeral access code of this run only, for the throw-away synthetic server.
+const CODE = 'a'.repeat(64)
+
 async function recipe() {
-  const session = createSession({ source, credential: 'a'.repeat(64) })
+  const session = createSession({ source, credential: CODE })
   await new Promise(r => session.server.listen(0, '127.0.0.1', r))
   const url = 'http://127.0.0.1:' + session.server.address().port + '/'
   const b = await browser()
+  let failed = false
   try {
     await b.send('Page.navigate', { url })
     await b.until(`!!document.querySelector('form input')`, 'login form')
-    await b.run(`(() => { const f = document.querySelector('form'); f.querySelector('input').value = ${JSON.stringify('a'.repeat(64))}; f.requestSubmit() })()`)
-    await b.until(`!!document.querySelector('.print-menu')`, 'planning')
+    await b.run(`(() => { const f = document.querySelector('form'); f.querySelector('input').value = ${JSON.stringify(CODE)}; f.requestSubmit() })()`)
+    await b.until(`!!document.querySelector('.print-menu')`, 'planning (a .print-menu element after login)')
     await b.run(`window.print = () => {}`)
     const view = { groups: 'Groupes', coaches: 'Formateurs', resources: 'Ressources' }
     for (const s of scenarios) {
@@ -190,10 +227,17 @@ async function recipe() {
       verify(s.name, text, expected(s.view), s)
       console.log(`${s.name}: ${info.match(/Pages:\s+(\d+)/)?.[1]} page(s), ${text.length} characters of text`)
     }
+  } catch (error) {
+    failed = true
+    const { state, events } = await b.diagnose(String(error.message)).catch(() => ({}))
+    console.error('Page state:', state ?? 'unavailable')
+    for (const line of events ?? []) console.error('  browser:', line)
+    throw error
   } finally {
     b.close()
     session.server.close()
-    if (process.env.AXEL_QUAL_KEEP === '1') console.log('PDF kept in', b.dir)
+    if (failed) console.log('Diagnosis kept in', b.dir, '(diagnosis.txt, dom.html, screen.png)')
+    else if (process.env.AXEL_QUAL_KEEP === '1') console.log('PDF kept in', b.dir)
     else rmSync(b.dir, { recursive: true, force: true })
   }
 }
