@@ -16,8 +16,9 @@ const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups
 const missing = { absent: 'Assignment not recorded', unknown: 'Assignment not recorded', invalid: 'Invalid in source' }
 const emptyLane = { resources: 'Without resource', coaches: 'Without coach', groups: 'Without group' }
 
-// Names of one dimension for one activity. When the lane is that dimension,
-// its own entity is not repeated. "none" means not applicable, so nothing is shown.
+// Names of one dimension for one activity, in recorded order. `own` is an identifier to leave out
+// (the coach view passes it only for a session with that single coach); undefined leaves nothing out.
+// "none" means not applicable, so nothing is shown; other states give the missing-assignment text.
 function assigned(entry, names, own, t) {
   if (entry.ids.length) return entry.ids.filter(id => id !== own).map(id => names.get(id) ?? t('Unresolved')).join(', ')
   return missing[entry.state] ? t(missing[entry.state]) : ''
