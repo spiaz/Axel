@@ -307,6 +307,13 @@ async function recipe() {
       await b.run(`document.querySelector('.print-menu > button').click()`)
       await b.run(`[...document.querySelectorAll('.print-menu [role=menuitem]')].find(x => x.textContent === ${JSON.stringify(item)}).click()`)
       await b.until(`document.querySelector('#print-sheet .ps-sheet')`, 'print sheet')
+      // Tile text is black whatever the tone: computed under print media, for every text element of a tile.
+      await b.send('Emulation.setEmulatedMedia', { media: 'print' })
+      const off = await b.run(`[...document.querySelectorAll('#print-sheet .ps-entry, #print-sheet .ps-entry *')].filter(n => getComputedStyle(n).color !== 'rgb(0, 0, 0)').length`)
+      const tiles = await b.run(`document.querySelectorAll('#print-sheet .ps-entry').length`)
+      await b.send('Emulation.setEmulatedMedia', { media: '' })
+      check(tiles > 0, `${s.name}: no tile printed`)
+      check(off === 0, `${s.name}: ${off} tile element(s) with non-black text in print`)
       const pdf = Buffer.from((await b.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true })).data, 'base64')
       const file = join(b.dir, s.name.replace(/\W+/g, '-') + '.pdf')
       writeFileSync(file, pdf, { mode: 0o600 })
