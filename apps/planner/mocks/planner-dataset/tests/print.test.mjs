@@ -77,7 +77,7 @@ test('group lessons carry no repeated label, so "Cours collectif" is never print
   assert.ok(boxes(model).every(box => box.label !== 'Cours collectif' && box.label !== 'Group lesson'))
 })
 
-test('no individual participant is included in the printable model', () => {
+test('the printable model carries no skater identifier', () => {
   const model = JSON.stringify(sheetModel(input(all), fr, dayLabel))
   for (const participant of JSON.stringify(fixture).match(/SKA-[A-Za-z0-9-]+/g) ?? [])
     assert.ok(!model.includes(participant), `${participant} must not be printed`)
@@ -363,19 +363,26 @@ function groupLanes({ filters = {}, withCoaches = false } = {}) {
   return { first, second, coachA, coachB, model, lane, lines, mutated: JSON.stringify(items) !== before }
 }
 
-test('group view: a shared session names only the page group, on each page concerned', () => {
-  const { first, second, lane, lines } = groupLanes()
-  for (const group of [first, second]) {
-    assert.equal(lane(group).cells.flat().length, 2, 'the shared session and the session of this group only')
-    assert.deepEqual(lines(group), [group.name, group.name], 'one line per tile, naming only this group')
+// Fixed times of groupLanes(): the shared session, then the session of each group alone.
+const sharedTime = '09:00–10:00', firstOnlyTime = '11:00–12:00', secondOnlyTime = '13:00–14:00'
+const tileAt = (lane, time) => lane.cells.flat().filter(box => box.time === time)
+
+test('group view: a shared session appears on each page of its groups and names only that page group', () => {
+  const { first, second, lane } = groupLanes()
+  for (const [group, other] of [[first, second], [second, first]]) {
+    const tiles = tileAt(lane(group), sharedTime)
+    assert.equal(tiles.length, 1, `the shared session is on the ${group.name} page`)
+    assert.deepEqual(tiles[0].lines, [group.name])
+    assert.ok(!JSON.stringify(lane(group)).includes(other.name), `${other.name} is not named on the ${group.name} page`)
   }
 })
 
-test('group view: a single-group session names its group', () => {
-  const { first, second, lane, lines } = groupLanes()
-  for (const group of [first, second]) assert.equal(lane(group).cells.flat().length, 2)
-  assert.deepEqual(lines(first), [first.name, first.name])
-  assert.deepEqual(lines(second), [second.name, second.name])
+test('group view: a single-group session stays on its own group page only, and names that group', () => {
+  const { first, second, lane } = groupLanes()
+  assert.deepEqual(tileAt(lane(first), firstOnlyTime).map(box => box.lines), [[first.name]])
+  assert.deepEqual(tileAt(lane(second), secondOnlyTime).map(box => box.lines), [[second.name]])
+  assert.equal(tileAt(lane(first), secondOnlyTime).length, 0)
+  assert.equal(tileAt(lane(second), firstOnlyTime).length, 0)
 })
 
 test('group view: every coach of a shared session stays listed beside the page group', () => {
@@ -417,8 +424,9 @@ test('coach view is unchanged: all groups of a session are listed and every coac
   for (const lane of model.lanes) assert.deepEqual(lane.cells.flat().flatMap(box => box.lines), [expected])
 })
 
-// Same rule for the coach sheets: a session with several coaches lists all of
-// them on each coach's page, the page's own coach included.
+// Coach view (sheetModel with view "coaches"): a session with several coaches lists all of them on
+// each coach's page, the page's own coach included. The individual coach sheets built by coachSheets
+// are covered by coach-batch.test.mjs.
 function coachLanes({ filters = {} } = {}) {
   const [first, second] = bundle.coaches
   const resource = bundle.resources[0].id
@@ -449,7 +457,7 @@ test('coach view: a single-coach session stays unrepeated and each page holds on
   }
 })
 
-test('coach sheets: a coach filter prints only that coach sessions, shared ones with all their coaches', () => {
+test('coach view: a coach filter prints only that coach sessions, shared ones with all their coaches', () => {
   const { first, second, model, lane, lines } = coachLanes({ filters: { coaches: [bundle.coaches[0].id] } })
   assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
   assert.equal(lane(first).cells.flat().length, 2, 'the session of the other coach is excluded')
