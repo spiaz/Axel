@@ -279,14 +279,16 @@ button:disabled{opacity:.55;cursor:default}
   .planner-tip{display:none!important}
   .ps-sheet,.ps-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ps-break{break-before:page}
-  .ps-entry.ps-tone-green{background:var(--tone-green-bg);color:var(--tone-green-text);border-left-color:var(--tone-green-accent)}
-  .ps-entry.ps-tone-blue{background:var(--tone-blue-bg);color:var(--tone-blue-text);border-left-color:var(--tone-blue-accent)}
-  .ps-entry.ps-tone-orange{background:var(--tone-orange-bg);color:var(--tone-orange-text);border-left-color:var(--tone-orange-accent)}
-  .ps-entry.ps-tone-pink{background:var(--tone-pink-bg);color:var(--tone-pink-text);border-left-color:var(--tone-pink-accent)}
-  .ps-entry.ps-tone-gray{background:var(--tone-gray-bg);color:var(--tone-gray-text);border-left-color:var(--tone-gray-accent)}
-  .ps-entry.ps-tone-purple{background:var(--tone-purple-bg);color:var(--tone-purple-text);border-left-color:var(--tone-purple-accent)}
-  .ps-entry.ps-tone-teal{background:var(--tone-teal-bg);color:var(--tone-teal-text);border-left-color:var(--tone-teal-accent)}
-  .ps-entry.ps-tone-gold{background:var(--tone-gold-bg);color:var(--tone-gold-text);border-left-color:var(--tone-gold-accent)}
+  .ps-entry.ps-tone-green{background:var(--tone-green-bg);border-left-color:var(--tone-green-accent)}
+  .ps-entry.ps-tone-blue{background:var(--tone-blue-bg);border-left-color:var(--tone-blue-accent)}
+  .ps-entry.ps-tone-orange{background:var(--tone-orange-bg);border-left-color:var(--tone-orange-accent)}
+  .ps-entry.ps-tone-pink{background:var(--tone-pink-bg);border-left-color:var(--tone-pink-accent)}
+  .ps-entry.ps-tone-gray{background:var(--tone-gray-bg);border-left-color:var(--tone-gray-accent)}
+  .ps-entry.ps-tone-purple{background:var(--tone-purple-bg);border-left-color:var(--tone-purple-accent)}
+  .ps-entry.ps-tone-teal{background:var(--tone-teal-bg);border-left-color:var(--tone-teal-accent)}
+  .ps-entry.ps-tone-gold{background:var(--tone-gold-bg);border-left-color:var(--tone-gold-accent)}
+  /* Tile text is always black, whatever the resource tone: the tone keeps its background and border only. */
+  .ps-entry,.ps-entry *{color:#000}
   .ps-entry{display:block;margin:0 0 2pt;padding:1.5pt 2pt;border-left:1.5pt solid #000;line-height:1.2;break-inside:avoid}
   .ps-entry.ps-band-b{background:#eef2f5}
   .ps-entry.ps-alt{border-left-style:dashed}

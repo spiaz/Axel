@@ -342,6 +342,23 @@ test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 
   assert.ok(sizes.filter(size => size !== 6.75).every(size => size >= 9), 'titles, headers and legends keep their sizes')
 })
 
+test('print CSS: tile text is black in every tone, backgrounds and borders are kept, screen styles unchanged', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  const start = css.indexOf('@media print{', css.indexOf('Printable weekly sheet'))
+  const block = css.slice(start, css.indexOf('@media screen', start))
+  assert.match(block, /\.ps-entry,\.ps-entry \*\{color:#000\}/, 'every text node inside a tile is black')
+  const tones = [...block.matchAll(/\.ps-entry\.ps-tone-([a-z]+)\{([^}]*)\}/g)]
+  assert.equal(tones.length, 8)
+  for (const [, tone, body] of tones) {
+    assert.ok(!/(^|;)color:/.test(body), `${tone}: no tone text colour in print`)
+    assert.match(body, new RegExp(`background:var\\(--tone-${tone}-bg\\)`), `${tone}: background kept`)
+    assert.match(body, new RegExp(`border-left-color:var\\(--tone-${tone}-accent\\)`), `${tone}: border kept`)
+  }
+  // The screen palette keeps its coloured text.
+  assert.match(css, /\.green\{background:var\(--tone-green-bg\);color:var\(--tone-green-text\)/)
+})
+
 // Group view: each page is one group and every tile names only that group, whether the
 // session belongs to it alone or is shared. Every coach of the session stays listed.
 function groupLanes({ filters = {}, withCoaches = false } = {}) {
