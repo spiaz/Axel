@@ -205,9 +205,13 @@ async function recipe() {
   let failed = false
   try {
     await b.send('Page.navigate', { url })
-    await b.until(`!!document.querySelector('form input')`, 'login form')
-    await b.run(`(() => { const f = document.querySelector('form'); f.querySelector('input').value = ${JSON.stringify(CODE)}; f.requestSubmit() })()`)
-    await b.until(`!!document.querySelector('.print-menu')`, 'planning (a .print-menu element after login)')
+    // The form is in the HTML before app.js (a module) has run. Submitting earlier would be a native
+    // form submission, which the page's CSP refuses (form-action 'none'). Module scripts have run by 'complete'.
+    await b.until(`document.readyState === 'complete' && !!document.querySelector('form input')`, 'page fully loaded')
+    await b.run(`(() => { const f = document.querySelector('form'); f.querySelector('input').value = ${JSON.stringify(CODE)}; f.querySelector('button').click() })()`)
+    // Fail early with the page's own message if the access code is refused.
+    await b.until(`!!document.querySelector('.print-menu') || (() => { const m = document.querySelector('form [role=alert]')?.textContent; if (m) throw new Error('Login refused: ' + m); return false })()`,
+      'planning (a .print-menu element after login)')
     await b.run(`window.print = () => {}`)
     const view = { groups: 'Groupes', coaches: 'Formateurs', resources: 'Ressources' }
     for (const s of scenarios) {
