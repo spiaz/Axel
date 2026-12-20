@@ -585,8 +585,8 @@ The weekly view keeps the days pinned when scrolling inside a long board.
 ## Optional PDF qualification
 
 `qualification/pdf-recipe.mjs` prints the group, coach and general-planning PDFs from the real page with
-Chromium headless, then checks the native text layer with Poppler (`pdftotext -raw`, no OCR). Expectations are
-computed from the raw synthetic source `qualification/pdf-source.mjs`, not from the print model. It checks
+Chromium headless, then checks the native text layer with Poppler (`pdftotext -tsv` word coordinates, no OCR). Expectations are
+computed from the raw synthetic source `qualification/pdf-source.mjs`, not from the print model. Tiles are rebuilt from word coordinates (lane, day column, wrapped lines) and compared one by one. It checks
 tiles and assignments per lane, no group mixed into another group's page, every coach kept, individual,
 semi-private, unknown and free private lessons without inferred assignment, accents, and the absence of
 identifiers, source cell references and family names. Chromium and Poppler are qualification tools only,
