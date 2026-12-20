@@ -581,3 +581,15 @@ for each member in details. Previous and next follow the visible board in
 lane order. A shared session can appear under more than one coach. Private
 lesson assignments use one row per lesson and never infer names from comments.
 The weekly view keeps the days pinned when scrolling inside a long board.
+
+## Optional PDF qualification
+
+`qualification/pdf-recipe.mjs` prints the group, coach and general-planning PDFs from the real page with
+Chromium headless, then checks the native text layer with Poppler (`pdftotext -raw`, no OCR). Expectations are
+computed from the raw synthetic source `qualification/pdf-source.mjs`, not from the print model. It checks
+tiles and assignments per lane, no group mixed into another group's page, every coach kept, individual,
+semi-private, unknown and free private lessons without inferred assignment, accents, and the absence of
+identifiers, source cell references and family names. Chromium and Poppler are qualification tools only,
+never a runtime or deployment requirement. Run `make planner-pdf-qualify`, or
+`node qualification/pdf-recipe.mjs --selfcheck` without a browser to check the oracle against `print.js`.
+PDFs are written to a private temporary directory and removed (`AXEL_QUAL_KEEP=1` keeps them).
