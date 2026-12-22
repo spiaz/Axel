@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, chmodSync, copyFileSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, copyFileSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, symlinkSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -313,6 +313,24 @@ test('X-03 RC-IMP-03 a file that changes while it is read is refused', async () 
   const { bytes, sha256 } = readPrivateFile(path, 'working')
   assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256)
   assert.equal(hash(path), sha256)
+})
+
+test('X-03 RC-IMP-03 the path must still name the file that was read: rename, removal, symbolic link, same content', async () => {
+  const changes = {
+    'rename over the path, same bytes': path => { copyFileSync(path, `${path}.new`); chmodSync(`${path}.new`, 0o600); renameSync(`${path}.new`, path) },
+    'removal': path => unlinkSync(path),
+    'symbolic link': path => { copyFileSync(path, `${path}.target`); chmodSync(`${path}.target`, 0o600); unlinkSync(path); symlinkSync(`${path}.target`, path) }
+  }
+  for (const [name, change] of Object.entries(changes)) {
+    for (const moment of ['afterStat', 'afterRead']) {
+      const path = inputs({ working: rich }).working
+      assert.throws(() => readPrivateFile(path, 'working', { [moment]: change }), error => error.findings[0].code === 'file-changed', `${name} ${moment}`)
+    }
+  }
+  // A read without any change still succeeds, and a rename that happens after the read is out of scope.
+  const path = inputs({ working: rich }).working
+  const { bytes, sha256 } = readPrivateFile(path, 'working')
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256)
 })
 
 const options = paths => ({ command: 'dry-run', purpose: 'initial', ...Object.fromEntries(['dataset', 'working', 'profile', 'report'].map(name => [name, paths[name]])) })
