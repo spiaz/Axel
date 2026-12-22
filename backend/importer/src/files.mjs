@@ -19,6 +19,16 @@ function direct(path) {
 
 const identity = stat => [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':')
 
+// True when the path still names the very file that the descriptor holds: a rename over the path,
+// a removal or a symbolic link leave the descriptor's own metadata unchanged on some file systems
+// (ZFS does not touch the ctime of an unlinked inode that is still open), so only the path shows them.
+function stillNamed(path, stat) {
+  try {
+    const named = lstatSync(path, { bigint: true })
+    return named.isFile() && named.dev === stat.dev && named.ino === stat.ino
+  } catch { return false }
+}
+
 // Reads a private regular file once. `role` names the argument in findings.
 // The returned bytes are the ones that are hashed, parsed and staged.
 export function readPrivateFile(path, role, hooks = {}) {
@@ -54,7 +64,7 @@ export function readPrivateFile(path, role, hooks = {}) {
     }
     hooks.afterRead?.(path)
     const after = fstatSync(descriptor, { bigint: true })
-    if (length !== Number(before.size) || identity(before) !== identity(after)) environment('file-changed', role)
+    if (length !== Number(before.size) || identity(before) !== identity(after) || !stillNamed(path, before)) environment('file-changed', role)
     const bytes = buffer.subarray(0, length)
     return { bytes, sha256: sha256(bytes), byteSize: length, inode: `${before.dev}:${before.ino}` }
   } catch (error) {
