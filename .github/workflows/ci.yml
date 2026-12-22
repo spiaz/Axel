@@ -1,10 +1,13 @@
 name: CI
 
+# Pull requests run the qualification jobs that their changed files require
+# (see .github/QUALIFICATION.md); pushes to main and manual runs run all of them.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +19,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides which qualification jobs a pull request needs. Anything that is not
+  # positively recognised, or any failure to list the changes, selects all.
+  select:
+    name: Select qualification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+      planner: ${{ steps.select.outputs.planner }}
+      importer: ${{ steps.select.outputs.importer }}
+      database: ${{ steps.select.outputs.database }}
+      database_qualification: ${{ steps.select.outputs.database_qualification }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Test the selection logic
+        run: make selection-test
+      - name: Select the jobs
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # pipefail: a crash of the selector must fail this job, never leave empty outputs
+          # (which would skip every job, including those that required checks name).
+          set -euo pipefail
+          changes=''
+          if [ "$EVENT" = pull_request ]; then
+            # The merge commit is what the jobs test. A failure leaves the list empty, which selects everything.
+            changes="$(git -c core.quotepath=false diff --name-status --no-renames "$BASE_SHA" HEAD)" || changes=''
+          fi
+          printf '%s\n' "$changes" | node .github/scripts/select-qualification.mjs --event "$EVENT" | tee -a "$GITHUB_OUTPUT"
+      - name: Summarise the selection
+        env:
+          SELECTION: ${{ toJSON(steps.select.outputs) }}
+        run: |
+          { echo '### Qualification selected'; echo '```json'; echo "$SELECTION"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
   database:
     name: Database smoke test
+    needs: select
+    if: needs.select.outputs.database == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,6 +78,8 @@ jobs:
 
   planner:
     name: Planner tests
+    needs: select
+    if: needs.select.outputs.planner == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -44,6 +95,8 @@ jobs:
 
   importer:
     name: Importer qualification
+    needs: select
+    if: needs.select.outputs.importer == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -62,8 +115,11 @@ jobs:
         if: failure()
         run: cat backend/importer/results/*/summary.json
 
+  # Always runs, so that the checks named after the matrix always report; the
+  # steps below are skipped when the schema, its tooling and the test stack are untouched.
   database-qualification:
     name: Database qualification (${{ matrix.target }})
+    needs: select
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -76,9 +132,11 @@ jobs:
             command: make db-qualify-pg17
     steps:
       - uses: actions/checkout@v6
+        if: needs.select.outputs.database_qualification == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@v6
+        if: needs.select.outputs.database_qualification == 'true'
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -86,17 +144,47 @@ jobs:
       # disposable database holds synthetic data only and is discarded with
       # the runner.
       - name: Pull the PostgreSQL 17 image
-        if: matrix.target == 'pg17'
+        if: needs.select.outputs.database_qualification == 'true' && matrix.target == 'pg17'
         run: docker pull postgres:17-bookworm
       - name: Qualify the schema on ${{ matrix.target }}
+        if: needs.select.outputs.database_qualification == 'true'
         run: ${{ matrix.command }}
       # A run that was skipped or did not finish exits 0 or leaves no
       # summary; either one must fail the check.
       - name: Check that the qualification ran
+        if: needs.select.outputs.database_qualification == 'true'
         run: |
           log="$(ls -d tests/integration/db/results/*-${{ matrix.target }} | tail -n 1)/run.log"
           grep -E 'summary .*: [1-9][0-9]* pass, 0 fail, ' "$log"
           ! grep -q 'no postgres:17 image' "$log"
       - name: Show qualification log
-        if: failure()
+        if: failure() && needs.select.outputs.database_qualification == 'true'
         run: tail -n 80 tests/integration/db/results/*-${{ matrix.target }}/run.log
+
+  # The single check to require. Selected jobs must have succeeded, unselected
+  # ones must have been skipped; anything else (failure, cancellation, a job
+  # that never started) fails the gate.
+  gate:
+    name: CI gate
+    needs: [select, database, planner, importer, database-qualification]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The runner's own Node.js is enough: the script uses built-in modules only.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check the results against the selection
+        env:
+          SELECT: ${{ needs.select.result }}
+          DATABASE: ${{ needs.database.result }}
+          PLANNER: ${{ needs.planner.result }}
+          IMPORTER: ${{ needs.importer.result }}
+          QUALIFICATION: ${{ needs.database-qualification.result }}
+          WANT_DATABASE: ${{ needs.select.outputs.database }}
+          WANT_PLANNER: ${{ needs.select.outputs.planner }}
+          WANT_IMPORTER: ${{ needs.select.outputs.importer }}
+          WANT_QUALIFICATION: ${{ needs.select.outputs.database_qualification }}
+        run: node .github/scripts/check-gate.mjs

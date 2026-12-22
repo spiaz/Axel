@@ -2,7 +2,7 @@ TEST_DB_PORT ?= 55433
 
 test_compose = AXEL_DB_PORT=$(TEST_DB_PORT) docker compose -p axel-test
 
-.PHONY: dev test reset-test db-qualify db-qualify-pg17 importer-qualify planner-pdf-qualify
+.PHONY: dev test reset-test db-qualify db-qualify-pg17 importer-qualify planner-pdf-qualify selection-test
 
 dev:
 	docker compose -p axel-dev up -d --wait --wait-timeout 60
@@ -37,3 +37,8 @@ importer-qualify:
 # `node apps/planner/mocks/planner-dataset/qualification/pdf-recipe.mjs --selfcheck`.
 planner-pdf-qualify:
 	node apps/planner/mocks/planner-dataset/qualification/pdf-recipe.mjs
+
+# Tests of the selection of the pull request qualification jobs (synthetic lists
+# of changed files; no git, no network). See .github/QUALIFICATION.md.
+selection-test:
+	node --test .github/scripts/*.test.mjs
