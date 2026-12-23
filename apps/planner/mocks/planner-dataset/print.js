@@ -12,6 +12,13 @@ import { plusDays } from './contract.js'
 import { time } from './editor.js'
 import { cpParticipantsText, filterItems, lanesFor, resourceStyles } from './consultation.js'
 
+// Two independent print options. The defaults reproduce the sheet exactly as it was before the options existed.
+export const PRINT_DEFAULTS = Object.freeze({ orientation: 'landscape', pagination: 'compact' })
+export const printSettings = value => ({
+  orientation: value?.orientation === 'portrait' ? 'portrait' : PRINT_DEFAULTS.orientation,
+  pagination: value?.pagination === 'individual' ? 'individual' : PRINT_DEFAULTS.pagination
+})
+
 const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups' }
 const missing = { absent: 'Assignment not recorded', unknown: 'Assignment not recorded', invalid: 'Invalid in source' }
 const emptyLane = { resources: 'Without resource', coaches: 'Without coach', groups: 'Without group' }
@@ -112,6 +119,32 @@ export function sheetModel(input, t, dayLabel) {
   }
 }
 
+// Fit of one lane on one A4 page, estimated from the text itself: 0 = the normal layout, 1 = tight spacing.
+// Type sizes never change (tile text stays 6.75 pt, see styles.css); only spacing tightens. The estimate is
+// deliberately pessimistic (wide characters, whole wrapped lines). When even the tight layout is too tall the
+// table simply continues on the next page, with its title and day headers repeated and no entry split.
+const MM = 72 / 25.4
+const PAGE_MM = { landscape: { width: 277, height: 186 }, portrait: { width: 190, height: 273 } } // A4 less the @page margins
+const OVERHEAD = { landscape: 200, portrait: 215 } // pt: sheet head, table header rows, legend
+const TILE_PT = 6.75
+const GLYPH = 0.58 * TILE_PT // pt per character, pessimistic for a bold 6.75 pt sans-serif
+const SPACING = [{ entry: 5, cell: 6 }, { entry: 3, cell: 4 }] // pt per tile, pt per cell, by tier
+const ALTERNATIVE_NOTE = 30 // characters of the "Alternative, not confirmed" line, either language
+
+export function fitTier(lane, orientation) {
+  const page = PAGE_MM[orientation] ?? PAGE_MM.landscape
+  const perLine = Math.max(1, Math.floor((page.width * MM / 7 - 11.5) / GLYPH))
+  const rows = text => Math.max(1, Math.ceil(String(text).length / perLine))
+  const available = page.height * MM - (OVERHEAD[orientation] ?? OVERHEAD.landscape)
+  const height = tier => Math.max(0, ...lane.cells.map(cell => SPACING[tier].cell + cell.reduce((sum, box) => {
+    const heading = [box.time, box.label, box.uncertain && '?', box.count > 1 && '×' + box.count].filter(Boolean).join(' · ')
+    const lines = rows(heading) + (box.alternative ? rows('x'.repeat(ALTERNATIVE_NOTE)) : 0) + (box.resource ? rows(box.resource) : 0)
+      + box.lines.reduce((total, line) => total + rows(line), 0)
+    return sum + lines * TILE_PT * 1.2 + SPACING[tier].entry
+  }, 0)))
+  return height(0) <= available ? 0 : 1
+}
+
 function element(document, tag, text = '', css = '') {
   const node = document.createElement(tag)
   node.textContent = text
@@ -137,7 +170,8 @@ export function renderSheet(document, model, t) {
   sheet.append(head)
 
   for (const lane of model.lanes) {
-    const table = element(document, 'table', '', 'ps-lane')
+    // A lane carries a tier only on a fitted (individualised) page; without one the table is unchanged.
+    const table = element(document, 'table', '', lane.tier === 1 ? 'ps-lane ps-tight' : 'ps-lane')
     // Seven equal columns. The title row spans them, the day row labels them, and
     // the body has exactly seven cells, so cell N is always day N.
     const colgroup = element(document, 'colgroup')
@@ -150,10 +184,11 @@ export function renderSheet(document, model, t) {
     titleRow.append(title)
     const dayRow = element(document, 'tr')
     for (const day of model.days) dayRow.append(element(document, 'th', day, 'ps-day'))
-    // Coach sheets repeat the coach, the seasonal code and the dates on continuation pages.
+    // Coach sheets and individualised pages repeat the entity, the seasonal code and the dates on continuation pages.
     const rows = [titleRow]
-    if (model.coach) {
-      const meta = element(document, 'th', [model.coach.label, model.title, model.period].join(' · '), 'ps-meta')
+    const identity = model.coach?.label ?? model.entity
+    if (identity) {
+      const meta = element(document, 'th', [identity, model.title, model.period].join(' · '), 'ps-meta')
       meta.colSpan = 7
       const metaRow = element(document, 'tr')
       metaRow.append(meta)
@@ -196,10 +231,32 @@ export function renderSheet(document, model, t) {
   return sheet
 }
 
+// The page size is the only thing the style sheet cannot choose per print. The CSP (style-src 'self') forbids an
+// injected <style>, and named pages (page:) are not honoured the same way by Firefox (extra pages of the wrong
+// size). So the page rule lives in two static sheets, print-landscape.css and print-portrait.css, each holding
+// the one unnamed @page; exactly one of them has media="print", the other "not all". The switch is a media
+// change on two <link> elements, written before every print, so landscape -> portrait -> landscape needs no
+// cleanup and a PDF taken afterwards keeps the size. Both sheets load with the page (the inactive one is just not
+// applied); if one is still loading, the print waits for it.
+const PAGE_SHEETS = { landscape: 'print-landscape', portrait: 'print-portrait' }
+
+function withOrientation(document, orientation, print) {
+  const active = orientation === 'portrait' ? 'portrait' : 'landscape'
+  const links = Object.entries(PAGE_SHEETS).map(([name, id]) => [name, document.getElementById?.(id)])
+  for (const [name, link] of links) if (link) link.media = name === active ? 'print' : 'not all'
+  const chosen = links.find(([name]) => name === active)[1]
+  if (!chosen || chosen.sheet || !chosen.addEventListener) return print()
+  let done = false
+  const once = () => { if (!done) { done = true; print() } }
+  chosen.addEventListener('load', once, { once: true })
+  chosen.addEventListener('error', once, { once: true })
+  setTimeout(once, 2000)
+}
+
 // Renders into the print host, then opens the browser print dialog.
-export function printSheet(document, host, model, t) {
+export function printSheet(document, host, model, t, settings = PRINT_DEFAULTS) {
   host.replaceChildren(renderSheet(document, model, t))
-  globalThis.print()
+  withOrientation(document, printSettings(settings).orientation, () => globalThis.print())
 }
 
 // Active coaches of the week: at least one non-cancelled activity assigned to them
@@ -220,24 +277,39 @@ export function activeCoaches(all, names, locale) {
 
 // One sheet per active coach, alphabetical. The whole week is the scope: day, view,
 // filters and zoom are not applied. Pure: inputs are never mutated.
-export function coachSheets(input, t, dayLabel) {
+export function coachSheets(input, t, dayLabel, settings = PRINT_DEFAULTS) {
   const { all, lists, options, locale } = input
   const kept = all.filter(item => !item.cancelled)
   return activeCoaches(kept, lists.coaches, locale).map(coach => {
     const filters = Object.fromEntries(Object.keys(options.filters)
       .map(key => [key, key === 'coaches' ? new Set([coach.id]) : new Set()]))
     const model = sheetModel({ ...input, all: kept, options: { ...options, view: 'coaches', filters } }, t, dayLabel)
-    return { ...model, coach }
+    return { ...fitted(model, settings), coach }
   })
+}
+
+// Individualised pagination of the current view: one sheet per lane (group, coach or resource), same filters,
+// same projection, same rules as the compact sheet, each starting on its own page. A lane is never split in the
+// model, so a shared session lists its own entity page by page exactly as the compact sheet lists it lane by lane.
+export function individualSheets(input, t, dayLabel, settings = PRINT_DEFAULTS) {
+  const model = fitted(sheetModel(input, t, dayLabel), { ...settings, pagination: 'individual' })
+  return model.lanes.map(lane => ({ ...model, lanes: [lane], entity: lane.title }))
+}
+
+// Under individualised pagination every lane gets its fit; otherwise the model is returned untouched.
+function fitted(model, settings) {
+  const { orientation, pagination } = printSettings(settings)
+  if (pagination !== 'individual') return model
+  return { ...model, lanes: model.lanes.map(lane => ({ ...lane, tier: fitTier(lane, orientation) })) }
 }
 
 // Renders all coach sheets into the print host, each starting on a new page, then
 // opens the print dialog once.
-export function printCoachSheets(document, host, models, t) {
+export function printCoachSheets(document, host, models, t, settings = PRINT_DEFAULTS) {
   host.replaceChildren(...models.map((model, index) => {
     const sheet = renderSheet(document, model, t)
     if (index > 0) sheet.className = sheet.className + ' ps-break'
     return sheet
   }))
-  globalThis.print()
+  withOrientation(document, printSettings(settings).orientation, () => globalThis.print())
 }

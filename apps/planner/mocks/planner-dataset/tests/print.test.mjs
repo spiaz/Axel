@@ -324,7 +324,7 @@ test('the unofficial mention is in the body, for browsers without margin boxes, 
 test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 6.75 pt cell text', async () => {
   const { readFileSync } = await import('node:fs')
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
-  const block = css.slice(css.indexOf('@media print{', css.indexOf('Printable weekly sheet')))
+  const block = css.slice(css.indexOf('@media print{', css.indexOf('Printable weekly sheet'))) + readFileSync(new URL('../print-landscape.css', import.meta.url), 'utf8') // the default @page lives in its own sheet
   const page = block.match(/@page\{size:A4 landscape;margin:([\d.]+)mm ([\d.]+)mm ([\d.]+)mm ([\d.]+)mm;/)
   assert.ok(page, '@page margins are declared on the four sides')
   const [top, right, bottom, left] = page.slice(1).map(Number)

@@ -593,3 +593,25 @@ identifiers, source cell references and family names. Chromium and Poppler are q
 never a runtime or deployment requirement. Run `make planner-pdf-qualify`, or
 `node qualification/pdf-recipe.mjs --selfcheck` without a browser to check the oracle against `print.js`.
 PDFs are written to a private temporary directory and removed (`AXEL_QUAL_KEEP=1` keeps them).
+
+## PDF options: orientation and pagination
+
+Two independent selectors sit above the actions of the PDF menu. They are kept while the page stays open and
+apply to both actions.
+
+- **Orientation**: Landscape (default) or Portrait, A4 in both. Portrait activates `print-portrait.css` instead of `print-landscape.css`: two static sheets, each with the one unnamed `@page` (no injected `<style>`, refused by the CSP; no named page, which Firefox mishandles). `print.js` switches their `media` before printing;
+  the margins and the footer are those of the stylesheet. Landscape is the stylesheet default page, so the default output is unchanged.
+- **Pagination**: Compact (default) or Individualised. The individualised label follows the view: "One group per page",
+  "One coach per page" or "One resource per page".
+  - *Current view and filters*, individualised: one sheet per group, coach or resource of the view, each on a new page, with
+    the same projection, filters and rules as the compact sheet (a group page names only its group; every coach of a shared
+    session stays listed). A filter that matches nothing falls back to the compact sheet.
+  - *All coaches of the week* is already one page per coach, whole week, ignoring view and filters, and stays a separate
+    action. With Individualised it only gains the fit below.
+- **Fit**: an individualised page aims at a single A4 page. An estimate from the text (pessimistic, see `fitTier` in
+  `print.js`) tightens the spacing (`ps-tight`) for a loaded entity; type sizes never change (tile text stays 6.75 pt). If it still
+  does not fit, the table continues on the next page: the lane title, the entity, the seasonal code, the dates and the day
+  headers repeat, no entry is split, and the footer numbers the pages.
+
+Verification: `tests/print-options.test.mjs` and the last test of `tests/app.test.mjs` (synthetic data). The native Chromium
+variants (page size, page count, blank pages, margins, one lane per page) are in `qualification/pdf-recipe.mjs`.

@@ -4,7 +4,7 @@ import { translate } from './i18n.js'
 import { choices, cpAssociations, cpHeading, cpParticipantsText, filterItems, lanesFor, participantLabel, participantsSummary, preferences, resourceStyles } from './consultation.js'
 import { attachTooltip, hideTooltip } from './tooltip.js'
 import { project, tracks } from './adapter.js'
-import { coachSheets, printCoachSheets, printSheet, sheetModel } from './print.js'
+import { coachSheets, individualSheets, PRINT_DEFAULTS, printCoachSheets, printSheet, printSettings, sheetModel } from './print.js'
 import { weeklyInsights } from './insights.js'
 import { printMenu } from './print-menu.js'
 
@@ -630,6 +630,10 @@ function weeklyBoard(ctx, goDay) {
   return panel
 }
 
+// Print options of the PDF menu: kept for the page's lifetime, so changing week, day or view does not reset them.
+const printPrefs = { ...PRINT_DEFAULTS }
+const pageLabel = { groups: 'One group per page', coaches: 'One coach per page', resources: 'One resource per page' }
+
 export function show(state, main, dialog, navigate, render = () => {}) {
   const { index, bundle, day, options = preferences(), resources = bundle.resources } = state
   hideTooltip(document)
@@ -689,13 +693,25 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB', { timeZone: bundle.timezone }) })
   const pdfMenu = printMenu(document, {
     label: 'PDF',
+    // Independent options, read when an action runs. The pagination label names the entity of the view.
+    settings: [
+      { label: t('Orientation'), value: printPrefs.orientation, choices: [['landscape', t('Landscape')], ['portrait', t('Portrait')]],
+        change: value => { printPrefs.orientation = printSettings({ ...printPrefs, orientation: value }).orientation } },
+      { label: t('Pagination'), value: printPrefs.pagination, choices: [['compact', t('Compact pages')], ['individual', t(pageLabel[options.view] ?? 'Individual pages')]],
+        change: value => { printPrefs.pagination = printSettings({ ...printPrefs, pagination: value }).pagination } }
+    ],
     items: [
-      { label: t('Current view and filters'), run: () => printSheet(document, document.getElementById('print-sheet'),
-        sheetModel(printInput(), t, dayName), t) },
+      { label: t('Current view and filters'), run: () => {
+        const host = document.getElementById('print-sheet')
+        // Individualised: one page per group, coach or resource of the view. Nothing to split: the compact sheet.
+        const sheets = printPrefs.pagination === 'individual' ? individualSheets(printInput(), t, dayName, printPrefs) : []
+        if (sheets.length) printCoachSheets(document, host, sheets, t, printPrefs)
+        else printSheet(document, host, sheetModel(printInput(), t, dayName), t, printPrefs)
+      } },
       { label: t('All coaches of the week'), run: () => {
-        const sections = coachSheets(printInput(), t, dayName)
+        const sections = coachSheets(printInput(), t, dayName, printPrefs)
         if (!sections.length) return pdfMenu.notify(t('No active coach this week.'))
-        printCoachSheets(document, document.getElementById('print-sheet'), sections, t)
+        printCoachSheets(document, document.getElementById('print-sheet'), sections, t, printPrefs)
       } }
     ]
   })

@@ -3,7 +3,9 @@
 // Callers pass labels and handlers only; no data is read here.
 import { fillNotice } from './notice.js'
 
-export function printMenu(document, { label, items }) {
+// `settings` are labelled selects shown above the actions: { label, value, choices: [[value, text]], change(value) }.
+// Changing one never closes the menu or prints; the handlers of the actions read the current values.
+export function printMenu(document, { label, items, settings = [] }) {
   const wrap = document.createElement('div')
   wrap.className = 'print-menu'
 
@@ -21,6 +23,30 @@ export function printMenu(document, { label, items }) {
   const status = document.createElement('p')
   status.className = 'print-menu-status'
   status.setAttribute('role', 'status')
+
+  if (settings.length) {
+    const group = document.createElement('div')
+    group.className = 'print-menu-settings'
+    group.setAttribute('role', 'group')
+    group.setAttribute('aria-label', label)
+    for (const setting of settings) {
+      const field = document.createElement('label')
+      const caption = document.createElement('span')
+      caption.textContent = setting.label
+      const select = document.createElement('select')
+      for (const [value, text] of setting.choices) {
+        const option = document.createElement('option')
+        option.value = value
+        option.textContent = text
+        select.append(option)
+      }
+      select.value = setting.value
+      select.addEventListener('change', () => setting.change(select.value))
+      field.append(caption, select)
+      group.append(field)
+    }
+    list.append(group)
+  }
 
   const options = items.map(item => {
     const option = document.createElement('button')
@@ -62,6 +88,7 @@ export function printMenu(document, { label, items }) {
       return
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (event.target?.tagName === 'SELECT') return
     event.preventDefault()
     if (list.hidden) return open()
     const index = options.indexOf(document.activeElement)

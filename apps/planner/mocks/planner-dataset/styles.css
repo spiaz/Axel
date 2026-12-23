@@ -228,8 +228,8 @@ button:disabled{opacity:.55;cursor:default}
 
 /* Printable weekly sheet: hidden on screen, shown alone when printing.
    Rules use ps- classes so global screen rules (header, footer, p, .lane, .entry)
-   never apply. Real page margins come from @page: 10 mm on three sides and 14 mm
-   at the bottom, which holds the native footer (mention and page numbers). In
+   never apply. Real page margins come from @page, in print-landscape.css / print-portrait.css:
+   10 mm on three sides and 14 mm at the bottom, which holds the native footer (mention and page numbers). In
    Chrome, choose "Marges par défaut" in the print dialog so the @page margins apply.
    Each lane is a table whose two header rows repeat on each page. */
 .print-sheet{display:none}
@@ -238,6 +238,9 @@ button:disabled{opacity:.55;cursor:default}
 .print-menu-list{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:4px;min-width:16rem;margin-top:4px;padding:6px;background:#fff;border:1px solid #d4e3ec;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .print-menu-list[hidden]{display:none}
 .print-menu-list button{min-height:44px;text-align:left;white-space:normal}
+.print-menu-settings{display:flex;flex-direction:column;gap:6px;padding:2px 4px 6px;border-bottom:1px solid #d4e3ec}
+.print-menu-settings label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#385672}
+.print-menu-settings select{min-height:44px;font-size:14px;width:100%}
 .print-menu-status{font-size:13px;margin:4px 0 0}
 .print-menu-status:empty{display:none}
 /* Structured tooltip: one shared bubble, placed by tooltip.js. It never takes pointer events,
@@ -257,9 +260,6 @@ button:disabled{opacity:.55;cursor:default}
 .planner-tip.gold{background:var(--tone-gold-bg);color:var(--tone-gold-text);--tip-accent:var(--tone-gold-accent)}
 
 @media print{
-  @page{size:A4 landscape;margin:10mm 10mm 14mm 10mm;
-    @bottom-left{content:"Axel · Démonstrateur non officiel / unofficial demonstrator";font:9pt Arial,sans-serif;color:#000}
-    @bottom-right{content:counter(page) " / " counter(pages);font:9pt Arial,sans-serif;color:#000}}
   body>:not(.print-sheet){display:none!important}
   body{background:#fff;color:#000}
   .print-sheet{display:block}
@@ -295,6 +295,9 @@ button:disabled{opacity:.55;cursor:default}
   .ps-entry b{display:block;font-weight:bold;font-size:6.75pt}
   .ps-entry span{display:block;font-size:6.75pt}
   .ps-foot{margin-top:6pt;font-size:9pt}
+  /* Individualised page that would not fit with the normal spacing: tighter spacing, same type sizes. */
+  .ps-lane.ps-tight th,.ps-lane.ps-tight td{padding:2pt 3pt}
+  .ps-lane.ps-tight .ps-entry{margin-bottom:1pt;padding:1pt 2pt}
 }
 
 

@@ -1,0 +1,6 @@
+/* Page of the printed sheet, A4 landscape. One of the two print-*.css sheets is active at a time (print.js switches their
+   media before printing); the rest of the print CSS is in styles.css. Margins, 10 mm on three sides and 14 mm at the
+   bottom for the native footer, and the footer itself are the same in both. */
+@page{size:A4 landscape;margin:10mm 10mm 14mm 10mm;
+  @bottom-left{content:"Axel · Démonstrateur non officiel / unofficial demonstrator";font:9pt Arial,sans-serif;color:#000}
+  @bottom-right{content:counter(page) " / " counter(pages);font:9pt Arial,sans-serif;color:#000}}
