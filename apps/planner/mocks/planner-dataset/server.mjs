@@ -7,7 +7,7 @@ import { normalizeSource, toIndex, toWeekPayload, SourceError } from './contract
 import { openWorking } from './working.mjs'
 import { fixture } from './synthetic.mjs'
 
-const files = ['index.html', 'styles.css', 'app.js', 'adapter.js', 'loader.js', 'view.js', 'contract.js', 'i18n.js', 'consultation.js', 'editor.js', 'gestures.js', 'print.js', 'print-menu.js', 'notice.js', 'tooltip.js', 'insights.js']
+const files = ['index.html', 'styles.css', 'print-landscape.css', 'print-portrait.css', 'app.js', 'adapter.js', 'loader.js', 'view.js', 'contract.js', 'i18n.js', 'consultation.js', 'editor.js', 'gestures.js', 'print.js', 'print-menu.js', 'notice.js', 'tooltip.js', 'insights.js']
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }
 
 // Fails closed: a symbolic link or a non-regular file prevents startup.

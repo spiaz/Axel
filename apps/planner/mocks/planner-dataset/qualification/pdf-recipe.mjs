@@ -72,12 +72,14 @@ const norm = text => text.normalize('NFC').replace(/\s+/g, ' ').trim()
 function tilesFromTsv(tsv, titles) {
   const rows = tsv.split('\n').slice(1).map(r => r.split('\t')).filter(r => r.length >= 12)
   const lanes = new Map()
+  const pageFacts = []
+  lanes.pages = pageFacts
   let page = null
   const pages = new Map()
   for (const r of rows) {
     const [level, number, , , , , left, top, width, height, , ...text] = r
-    if (level === '1') { page = { n: Number(number), width: Number(width), titles: [], words: [] }; pages.set(page.n, page) }
-    else if (level === '5' && text.join('\t').trim()) page.words.push({ left: Number(left), top: Number(top), height: Number(height), text: text.join('\t') })
+    if (level === '1') { page = { n: Number(number), width: Number(width), height: Number(height), titles: [], words: [] }; pages.set(page.n, page) }
+    else if (level === '5' && text.join('\t').trim()) page.words.push({ left: Number(left), top: Number(top), width: Number(width), height: Number(height), text: text.join('\t') })
   }
   for (const pg of pages.values()) {
     const tileHeight = Math.min(...pg.words.map(w => w.height))
@@ -90,6 +92,7 @@ function tilesFromTsv(tsv, titles) {
     }
     const lines = bands.map(b => ({ col: b.col, top: b.top, text: norm(b.words.sort((x, y) => x.left - y.left).map(x => x.text).join(' ')) }))
     const titleLines = lines.filter(l => l.col === -1 && titles.has(l.text)).sort((a, b) => a.top - b.top)
+    pageFacts.push({ n: pg.n, width: pg.width, height: pg.height, titles: titleLines.map(l => l.text), words: pg.words })
     for (const day of [0, 1, 2, 3, 4, 5, 6]) {
       let tile = null
       for (const l of lines.filter(x => x.col === day).sort((a, b) => a.top - b.top)) {
@@ -140,6 +143,28 @@ const scenarios = [
   { name: 'coach sheets, whole week', view: 'coaches', run: 'batch' }
 ]
 
+// ---------- Page checks for the print options (orientation x pagination) ----------
+// pdfinfo -f 1 -l 9999 lists "Page    1 size: 841.89 x 595.276 pts (A4)" for every page.
+const pageSizes = info => [...info.matchAll(/^Page\s+(\d+) size:\s+([\d.]+) x ([\d.]+) pts/gm)].map(m => ({ n: Number(m[1]), width: Number(m[2]), height: Number(m[3]) }))
+const A4 = { short: 595.28, long: 841.89 }
+const near = (a, b) => Math.abs(a - b) <= 1.5
+
+// Physical size of every page, the number of pages, blank pages, text beyond the side margins, and (individualised)
+// exactly one lane per page. `found` is the result of tilesFromTsv.
+function pageChecks(name, info, found, { orientation, pagination }, laneCount) {
+  const sizes = pageSizes(info)
+  const [width, height] = orientation === 'portrait' ? [A4.short, A4.long] : [A4.long, A4.short]
+  check(sizes.length > 0, `${name}: pdfinfo lists no page size`)
+  for (const size of sizes) check(near(size.width, width) && near(size.height, height), `${name}: page ${size.n} is ${size.width} x ${size.height} pt, expected ${width} x ${height} (A4 ${orientation})`)
+  check(found.pages.length === sizes.length, `${name}: ${found.pages.length} page(s) with text, ${sizes.length} page(s) in the file (blank page?)`)
+  for (const pg of found.pages) {
+    check(pg.titles.length > 0, `${name}: page ${pg.n} shows no lane title (blank or lost header)`)
+    for (const w of pg.words) check(w.left >= MARGIN - 2 && w.left + w.width <= pg.width - MARGIN + 2, `${name}: page ${pg.n}, "${w.text}" crosses the side margin`)
+    if (pagination === 'individual') check(new Set(pg.titles).size === 1, `${name}: page ${pg.n} mixes lanes (${[...new Set(pg.titles)].join(', ')})`)
+  }
+  if (pagination === 'individual') check(sizes.length >= laneCount, `${name}: ${sizes.length} page(s) for ${laneCount} lane(s)`)
+}
+
 const poppler = (tool, args) => execFileSync(process.env[tool.toUpperCase()] ?? tool, args, { encoding: 'utf8', maxBuffer: 1 << 26 })
 
 // ---------- Selfcheck: print.js through a DOM double, then a hand-built PDF, then Poppler ----------
@@ -166,7 +191,7 @@ function pdfOf(pages) {
 async function selfcheck() {
   const { freezeSource, project } = await import('../adapter.js')
   const { choices, preferences } = await import('../consultation.js')
-  const { sheetModel, renderSheet, coachSheets } = await import('../print.js')
+  const { sheetModel, renderSheet, coachSheets, individualSheets } = await import('../print.js')
   const { translate } = await import('../i18n.js')
   const t = key => translate('fr', key)
   const bundle = freezeSource(JSON.parse(buildPayloads(source).weeks.get('SYN-Q')))
@@ -181,12 +206,15 @@ async function selfcheck() {
   const W = 841.89, colW = (W - 2 * MARGIN) / 7
   const dir = mkdtempSync(join(tmpdir(), 'axel-selfcheck-'))
   try {
-    for (const s of scenarios) {
+    // The individualised pages carry the same tiles as the compact sheet: same oracle, one lane per page.
+    for (const s of [...scenarios, ...['groups', 'coaches', 'resources'].map(view => ({ name: view + ', individualised pages', view, run: 'individual', noOtherGroup: view === 'groups' }))]) {
       const sheets = s.run === 'batch'
         ? coachSheets(input('coaches'), t, d => 'D' + d).map(m => renderSheet(doc, m, t))
-        : [renderSheet(doc, sheetModel(input(s.view), t, d => 'D' + d), t)]
+        : s.run === 'individual'
+          ? individualSheets(input(s.view), t, d => 'D' + d).map(m => renderSheet(doc, m, t))
+          : [renderSheet(doc, sheetModel(input(s.view), t, d => 'D' + d), t)]
       const pages = []
-      for (const table of sheets.flatMap(sh => sh.nodes().filter(n => n.className === 'ps-lane'))) {
+      for (const table of sheets.flatMap(sh => sh.nodes().filter(n => n.className.split(' ').includes('ps-lane')))) {
         const items = []
         const text = (x, top, size, value) => items.push({ x, top, size, text: value })
         text(MARGIN, 60, 10, table.nodes().find(n => n.className === 'ps-lane-title').textContent)
@@ -325,6 +353,34 @@ async function recipe() {
       verify(s.name, text, tilesFromTsv(execFileSync(process.env.PDFTOTEXT ?? 'pdftotext', ['-tsv', file, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }), new Set(lanes.keys())), lanes, s)
       console.log(`${s.name}: ${info.match(/Pages:\s+(\d+)/)?.[1]} page(s), ${text.length} characters of text`)
     }
+    // The print options. Each view in the four combinations of orientation and pagination, and the whole-week
+    // coach sheets in portrait. The expectations are the same as above; the page checks are the new part.
+    const setOptions = (orientation, pagination) => b.run(`(() => { const [o, p] = document.querySelectorAll('.print-menu-settings select')
+      for (const [select, value] of [[o, ${JSON.stringify(orientation)}], [p, ${JSON.stringify(pagination)}]]) { select.value = value; select.dispatchEvent(new Event('change')) } })()`)
+    const variants = [...['groups', 'coaches', 'resources'].flatMap(v => ['landscape', 'portrait'].flatMap(o => ['compact', 'individual'].map(p => ({ view: v, run: 'view', orientation: o, pagination: p })))),
+      ...['compact', 'individual'].map(p => ({ view: 'coaches', run: 'batch', orientation: 'portrait', pagination: p }))]
+    for (const v of variants) {
+      const s = { name: `${v.view} ${v.run === 'batch' ? 'coach sheets' : 'view'} ${v.orientation} ${v.pagination}`, view: v.view, run: v.run, noOtherGroup: v.view === 'groups' }
+      await b.run(`[...document.querySelectorAll('.switcher button')].find(x => x.textContent === ${JSON.stringify(view[v.view])})?.click()`)
+      await b.until(`[...document.querySelectorAll('.switcher button')].some(x => x.textContent === ${JSON.stringify(view[v.view])} && x.getAttribute('aria-pressed') === 'true')`, 'view ' + v.view)
+      await setOptions(v.orientation, v.pagination)
+      const item = v.run === 'batch' ? 'Tous les formateurs de la semaine' : 'Vue et filtres actuels'
+      await b.run(`document.querySelector('.print-menu > button').click()`)
+      await b.run(`[...document.querySelectorAll('.print-menu [role=menuitem]')].find(x => x.textContent === ${JSON.stringify(item)}).click()`)
+      await b.until(`document.querySelector('#print-sheet .ps-sheet')`, 'print sheet')
+      const pdf = Buffer.from((await b.send('Page.printToPDF', { preferCSSPageSize: true, printBackground: true })).data, 'base64')
+      const file = join(b.dir, s.name.replace(/\W+/g, '-') + '.pdf')
+      writeFileSync(file, pdf, { mode: 0o600 })
+      const tool = name => process.env[name.toUpperCase()] ?? name
+      const info = execFileSync(tool('pdfinfo'), ['-f', '1', '-l', '9999', file], { encoding: 'utf8' })
+      const text = execFileSync(tool('pdftotext'), ['-raw', '-enc', 'UTF-8', file, '-'], { encoding: 'utf8' })
+      const lanes = expected(s.view)
+      const found = tilesFromTsv(execFileSync(tool('pdftotext'), ['-tsv', file, '-'], { encoding: 'utf8', maxBuffer: 1 << 26 }), new Set(lanes.keys()))
+      verify(s.name, text, found, lanes, s)
+      pageChecks(s.name, info, found, v, lanes.size)
+      console.log(`${s.name}: ${pageSizes(info).length} page(s), ${lanes.size} lane(s)`)
+    }
+    await setOptions('landscape', 'compact')
   } catch (error) {
     failed = true
     const { state, events } = await b.diagnose(String(error.message)).catch(() => ({}))

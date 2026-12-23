@@ -398,3 +398,53 @@ test('V-53: a configured same-origin sign-out path is the only navigation after 
   assert.deepEqual(calls, ['/outpost.goauthentik.io/sign_out'])
   assert.equal(env.store.has(KEY), false)
 })
+
+test('PDF menu: the pagination label follows the view, both options persist and reach the print', async t => {
+  const env = await open(t, 'fr')
+  await submit(env, 'demo')
+  const head = new Node(), host = new Node()
+  Node.prototype.remove = function remove() { head.children = head.children.filter(child => child !== this) }
+  t.after(() => { delete Node.prototype.remove; delete globalThis.print })
+  document.head = head
+  const links = { 'print-landscape': { media: 'print' }, 'print-portrait': { media: 'not all' } }
+  const orientationNow = () => (links['print-portrait'].media === 'print' ? 'portrait' : 'landscape')
+  document.getElementById = id => (id === 'print-sheet' ? host : links[id] ?? head.children.find(node => node.id === id) ?? null)
+  let printed = 0
+  globalThis.print = () => { printed++ }
+  const view = name => { find(env, name).click() }
+  const selects = () => env.main.nodes().filter(node => typeof node.change === 'function')
+  const labels = () => env.main.nodes().map(node => node.textContent).filter(text => /par page$/.test(text ?? ''))
+
+  view('Groupes')
+  assert.deepEqual(labels(), ['Un groupe par page'])
+  view('Formateurs')
+  assert.deepEqual(labels(), ['Un formateur par page'])
+  view('Ressources')
+  assert.deepEqual(labels(), ['Une ressource par page'])
+  assert.ok(find(env, 'Paysage') && find(env, 'Portrait') && find(env, 'Compacte') && find(env, 'Orientation') && find(env, 'Pagination'))
+
+  // Independent options, kept when the view changes.
+  const [orientation, pagination] = selects()
+  orientation.value = 'portrait'; orientation.change()
+  view('Groupes')
+  assert.deepEqual(selects().map(select => select.value), ['portrait', 'compact'])
+  const run = name => { find(env, name).click() }
+  const open_ = () => find(env, 'PDF').click()
+
+  open_(); run('Vue et filtres actuels')
+  assert.equal(printed, 1)
+  assert.equal(orientationNow(), 'portrait')
+  assert.equal(host.children.length, 1, 'compact: one sheet for the whole view')
+
+  selects()[1].value = 'individual'; selects()[1].change()
+  assert.deepEqual(selects().map(select => select.value), ['portrait', 'individual'])
+  open_(); run('Vue et filtres actuels')
+  assert.equal(printed, 2)
+  assert.ok(host.children.length > 1, 'individualised: one sheet per group')
+  assert.ok(host.children.slice(1).every(sheet => sheet.className.includes('ps-break')))
+
+  selects()[0].value = 'landscape'; selects()[0].change()
+  open_(); run('Vue et filtres actuels')
+  assert.equal(orientationNow(), 'landscape', 'landscape restores the stylesheet size')
+  assert.ok(host.children.length > 1, 'pagination did not change with the orientation')
+})
