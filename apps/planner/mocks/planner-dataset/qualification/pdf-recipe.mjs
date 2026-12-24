@@ -35,8 +35,9 @@ const activities = source.schedules[0].blocks.flatMap(b => b.activities.map(a =>
   }
 }))
 
-// The documented rules: a lane's own entity is not repeated only for a coach working alone; a group
-// page names only its own group; every coach stays listed; a CP never gains a group or a participant.
+// The documented rules: a coach's own page does not repeat the coach (co-coaches stay listed); a group
+// table or page is titled with its group and does not repeat it in the tiles (nor name another group);
+// a missing assignment is not stated on the lane that already says "Sans groupe"; a CP never gains a group or a participant.
 function expected(view, only) {
   const lanes = new Map()
   for (const a of activities) {
@@ -46,9 +47,9 @@ function expected(view, only) {
       const title = owner === null ? none[view]
         : (view === 'resources' ? resources : view === 'coaches' ? coachNames : groupNames).get(owner)
       // A source without any group entry states the gap: nothing is inferred for a private lesson.
-      const gap = !a.groupsRecorded && !a.groups.length ? 'Affectation non renseignée' : ''
-      const groups = view === 'groups' && owner !== null ? title : a.groups.map(g => groupNames.get(g)).join(', ') || gap
-      const coaches = a.coaches.length === 1 && view === 'coaches' ? '' : a.coaches.map(c => coachNames.get(c)).join(', ')
+      const gap = !a.groupsRecorded && !a.groups.length && !(view === 'groups' && owner === null) ? 'Affectation non renseignée' : ''
+      const groups = view === 'groups' && owner !== null ? '' : a.groups.map(g => groupNames.get(g)).join(', ') || gap
+      const coaches = a.coaches.filter(c => !(view === 'coaches' && c === owner)).map(c => coachNames.get(c)).join(', ')
       const line = groups && coaches ? groups + ' — ' + coaches : groups || coaches
       const seq = [view === 'resources' ? '' : resources.get(a.resource), line].filter(Boolean)
       if (!lanes.has(title)) lanes.set(title, [])
@@ -60,7 +61,7 @@ function expected(view, only) {
 
 // ---------- Geometry: tiles rebuilt from word coordinates (pdftotext -tsv) ----------
 // Sheet geometry fixed by the print CSS: A4 landscape, 10 mm side margins, seven equal day columns.
-// Tile text is 6.75 pt; every title, header, legend and footer is 9 pt or more (a ratio of 1.33).
+// Tile text is 7.25 pt; every title, header, legend and footer is 9 pt or more (a ratio of 1.24).
 const MARGIN = 10 / 25.4 * 72
 // Word boxes scale with the font, so the tile size is read from the page: its smallest text.
 const LARGER_THAN_TILE = 1.15
@@ -131,9 +132,12 @@ function verify(name, fullText, found, lanes, { noOtherGroup = false } = {}) {
   for (const word of ['Étoiles filantes', 'Zoé Étoile', 'Hélène Lune', 'Noël Brume', 'Studio Éclair', 'Élodie M.', 'Océane D.', 'Renée G.'])
     if ([...lanes.values()].flat().some(t => [t.heading, ...t.seq].some(s => s.includes(word))) || [...lanes.keys()].some(k => k.includes(word)))
       check(all.includes(word), `${name}: accented text "${word}" is missing or altered`)
-  for (const [pattern, what] of [[/\b(GRP|COA|SKA|RES)-[A-Z0-9]+\b/, 'internal identifier'], [/CELL-/, 'source cell reference'],
+  // Demonstration mentions, time zone, slot counter and generic warnings are gone; the brand and the edition date are there.
+  for (const [pattern, what] of [[/démonstrateur|demonstrator|non officiel|unofficial|brouillon|draft|aperçu|imprimé|fuseau|time ?zone|Europe\/Zurich|affichées \d|\d+ \/ \d+ (créneaux|activités)/i, 'removed mention'],
+    [/\b(GRP|COA|SKA|RES)-[A-Z0-9]+\b/, 'internal identifier'], [/CELL-/, 'source cell reference'],
     [/\b(Martin|Dubois|Gagné)\b/, 'family name'], [/undefined|\bnull\b|\[object|\uFFFD/, 'rendering artefact']])
     check(!pattern.test(all), `${name}: ${what} in the text layer`)
+  check(/\bAxel\b/.test(all) && /Édité le \d/.test(all), `${name}: brand or edition date missing`)
 }
 
 const scenarios = [
@@ -226,16 +230,17 @@ async function selfcheck() {
             for (const line of entry.children.map(c => c.textContent)) {
               let current = ''
               for (const word of line.split(' ')) {
-                if ((current + ' ' + word).trim().length > 26) { text(MARGIN + d * colW + 6, top, 6.75, current); top += 8.1; current = word }
+                if ((current + ' ' + word).trim().length > 26) { text(MARGIN + d * colW + 6, top, 7.25, current); top += 8.7; current = word }
                 else current = (current + ' ' + word).trim()
               }
-              text(MARGIN + d * colW + 6, top, 6.75, current); top += 8.1
+              text(MARGIN + d * colW + 6, top, 7.25, current); top += 8.7
             }
             top += 2
           }
         })
         text(MARGIN, 540, 9, 'Lignes : groupes — formateurs. · Sans mention : cours collectif.')
-        text(MARGIN, 560, 9, 'Axel · Démonstrateur non officiel')
+        text(MARGIN, 560, 9, 'Axel')
+        text(MARGIN + 60, 560, 9, 'Édité le 20.12.2026')
         pages.push(items)
       }
       const file = join(dir, 'sheet.pdf')

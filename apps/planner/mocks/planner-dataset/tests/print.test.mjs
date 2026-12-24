@@ -32,16 +32,17 @@ const minutes = value => String(Math.floor(value / 60)).padStart(2, '0') + ':' +
 const base = all[0]
 const at = (start, end, extra = {}) => ({ ...base, day: 2, span: { start, end }, timeSource: 'activity', subtype: null, ...extra })
 
-test('title keeps the recorded seasonal code and the period is written out in French', () => {
+test('the reference keeps the recorded seasonal code and writes the period out in French', () => {
   const model = sheetModel(input(all), fr, dayLabel)
-  assert.equal(model.title, 'Semaine saisonnière ' + bundle.week.code)
+  assert.equal(model.title, 'Planning des ressources')
+  assert.equal(model.titleOne, 'Planning de la ressource')
   assert.equal(model.season, bundle.season)
-  assert.equal(model.period, 'Du 1 au 7 mars 2032')
+  assert.equal(model.reference, bundle.week.code + ' | Du 1 au 7 mars 2032')
   assert.equal(model.days.length, 7)
 })
 
 test('period spans a year and a month boundary, with leap years handled by the calendar', () => {
-  const period = dateStart => sheetModel(input(all, { week: { ...bundle.week, dateStart } }), fr, dayLabel).period
+  const period = dateStart => sheetModel(input(all, { week: { ...bundle.week, dateStart } }), fr, dayLabel).reference.split(' | ')[1]
   assert.equal(period('2031-12-29'), 'Du 29 décembre 2031 au 4 janvier 2032')
   assert.equal(period('2032-02-23'), 'Du 23 au 29 février 2032')
   assert.equal(period('2031-02-23'), 'Du 23 février au 1 mars 2031')
@@ -49,7 +50,7 @@ test('period spans a year and a month boundary, with leap years handled by the c
 
 test('English period reads from and to', () => {
   const model = sheetModel(input(all, { locale: 'en-GB' }), en, dayLabel)
-  assert.equal(model.period, 'From 1 to 7 March 2032')
+  assert.equal(model.reference, bundle.week.code + ' | From 1 to 7 March 2032')
 })
 
 test('cancelled activities are excluded by the projection and never printed', () => {
@@ -58,7 +59,6 @@ test('cancelled activities are excluded by the projection and never printed', ()
     { ...all[0], id: 'cancelled-one', cancelled: true }]
   const projected = project(withCancelled)
   const model = sheetModel(input(projected, { source: withCancelled }), fr, dayLabel)
-  assert.equal(model.total, all.length)
   assert.ok(!JSON.stringify(model).includes('cancelled-one'))
 })
 
@@ -83,12 +83,11 @@ test('the printable model carries no skater identifier', () => {
     assert.ok(!model.includes(participant), `${participant} must not be printed`)
 })
 
-test('draft and unsaved state are stated explicitly', () => {
+test('unsaved state is stated; no draft or source status is printed', () => {
   const draft = sheetModel(input(all, { week: { ...bundle.week, status: 'draft' }, dirty: true }), fr, dayLabel)
-  assert.equal(draft.status, 'Brouillon')
+  assert.equal('status' in draft, false)
   assert.equal(draft.unsaved, true)
   const imported = sheetModel(input(all), fr, dayLabel)
-  assert.equal(imported.status, fr('Imported source'))
   assert.equal(imported.unsaved, false)
 })
 
@@ -97,13 +96,11 @@ test('filters are applied as on screen, alone and combined, and the printed scop
   const options = preferences()
   options.filters.resources = new Set([resource.id])
   const model = sheetModel(input(all, { options }), fr, dayLabel)
-  assert.equal(model.shown, filterItems(all, options.filters).length)
   assert.ok(model.lanes.every(lane => lane.title === resource.name))
   assert.deepEqual(model.filters, [resource.name])
 
   options.filters.coaches = new Set([bundle.coaches[0].id])
   const combined = sheetModel(input(all, { options }), fr, dayLabel)
-  assert.equal(combined.shown, filterItems(all, options.filters).length)
   assert.equal(combined.filters.length, 2)
 })
 
@@ -132,7 +129,6 @@ test('a dense week of about 150 synthetic activities keeps every activity, time 
     480 + (i % 40) * 15, 480 + (i % 40) * 15 + 30 + (i % 4) * 15,
     { day: i % 7, resource: resources[i % resources.length], type: i % 5 === 0 ? 'cp' : 'group_or_off_ice', label: i % 5 === 0 ? 'Private lesson' : 'Group lesson' }))
   const model = sheetModel(input(items), fr, dayLabel)
-  assert.equal(model.shown, 150)
   assert.equal(countOf(model, () => true), 150)
   const expected = new Map()
   for (const item of items) {
@@ -161,7 +157,6 @@ test('a filtered planning with two activities prints exactly those two', () => {
   const options = preferences()
   options.filters.resources = new Set([resource])
   const model = sheetModel(input(items, { options }), fr, dayLabel)
-  assert.equal(model.shown, 2)
   assert.equal(countOf(model, () => true), 2)
   assert.equal(model.lanes.length, 1)
 })
@@ -189,17 +184,18 @@ test('printing never mutates the projected activities or the bundle', () => {
 
 test('English output keeps the same structure with English labels', () => {
   const model = sheetModel(input(all, { week: { ...bundle.week, status: 'draft' }, locale: 'en-GB' }), en, dayLabel)
-  assert.equal(model.status, 'Draft')
-  assert.equal(model.view, 'Resources')
+  assert.equal(model.title, 'Resource schedules')
+  assert.equal(model.titleOne, 'Resource schedule')
   assert.ok(model.lanes.length > 0)
 })
 
 test('every new interface string has a French translation', () => {
-  for (const key of ['Print or save as PDF', 'Season', 'Printed', 'Alternative, not confirmed',
-    'Only the current view and filters are printed.', 'Cancelled activities are not shown.',
-    'Private-lesson participants are shown as first name and initial of the surname.', 'Imported source', 'From', 'to', 'Lines read: groups — coaches.',
+  for (const key of ['Print or save as PDF', 'Season', 'Issued', 'Alternative, not confirmed',
+    'Training schedule', 'Coach schedules', 'Coach schedule', 'Resource schedules', 'Resource schedule', 'Working week', 'Create week', 'Schedule',
+    'Cancelled activities are not shown.',
+    'Private-lesson participants are shown as first name and initial of the surname.', 'From', 'to', 'Lines read: groups — coaches.', 'Lines read: groups — other coaches.',
     'Assignment not recorded', 'Without resource', 'Without coach', 'Without group',
-    'Unlabelled entries are group lessons.', 'Unofficial demonstrator. This sheet is not an official planning.'])
+    'Unlabelled entries are group lessons.'])
     assert.notEqual(fr(key), key, `missing French translation for ${key}`)
 })
 
@@ -312,16 +308,17 @@ test('a resource tone colours its slots in the sheet instead of the alternating 
   assert.equal(entry.className.includes('ps-band'), false)
 })
 
-test('the unofficial mention is in the body, for browsers without margin boxes, and the legend explains the line order', () => {
+test('no demonstration mention is printed, the edition date is in the body and the legend explains the line order', () => {
   const model = sheetModel(input(all), fr, dayLabel)
   const sheet = rendered(model, fr)
-  const mention = fr('Unofficial demonstrator. This sheet is not an official planning.')
-  assert.ok(sheet.all().some(node => node.textContent === mention))
+  const text = sheet.all().map(node => node.textContent ?? '').join('\n')
+  assert.doesNotMatch(text, /démonstrateur|demonstrator|non officiel|unofficial|brouillon|draft|imprimé|printed|fuseau|time ?zone|Europe\/Zurich|affichées \d|shown \d|\d+ \/ \d+/i)
+  assert.ok(sheet.all().some(node => node.className === 'ps-issued' && node.textContent === 'Édité le 17.12.2026 10:00'))
   assert.ok(!sheet.all().some(node => node.className === 'ps-pagefoot'), 'no fixed footer')
   assert.ok(sheet.all().some(node => node.textContent?.includes('Lignes : groupes — formateurs.')))
 })
 
-test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 6.75 pt cell text', async () => {
+test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 7.25 pt cell text', async () => {
   const { readFileSync } = await import('node:fs')
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
   const block = css.slice(css.indexOf('@media print{', css.indexOf('Printable weekly sheet'))) + readFileSync(new URL('../print-landscape.css', import.meta.url), 'utf8') // the default @page lives in its own sheet
@@ -330,16 +327,16 @@ test('print CSS: real 10 mm page margins, native footer space, no fixed footer, 
   const [top, right, bottom, left] = page.slice(1).map(Number)
   for (const side of [top, right, left]) assert.ok(side >= 5, 'side margin at least 5 mm')
   assert.ok(bottom >= 12, 'bottom margin leaves room for the native footer')
-  assert.match(block, /@bottom-left\{content:"[^"]*Démonstrateur non officiel/)
-  assert.match(block, /@bottom-right\{content:counter\(page\) " \/ " counter\(pages\)/)
+  assert.doesNotMatch(block, /@bottom-left|Démonstrateur|demonstrator/i, 'no demonstration mention in the page margin')
+  assert.match(block, /@bottom-right\{content:counter\(page\) "\/" counter\(pages\)/)
   assert.ok(!/\.ps-sheet\{[^}]*padding/.test(block), 'no compensating padding')
   assert.ok(!/position:fixed/.test(block), 'no fixed footer')
-  assert.match(block, /\.ps-entry b\{[^}]*font-size:6\.75pt/)
-  assert.match(block, /\.ps-entry span\{[^}]*font-size:6\.75pt/)
+  assert.match(block, /\.ps-entry b\{[^}]*font-size:7\.25pt/)
+  assert.match(block, /\.ps-entry span\{[^}]*font-size:7\.25pt/)
   const sizes = [...block.matchAll(/font(?:-size)?:(\d+(?:\.\d+)?)pt/g)].map(match => Number(match[1]))
-  const cells = sizes.filter(size => size === 6.75)
+  const cells = sizes.filter(size => size === 7.25)
   assert.equal(cells.length, 2, 'heading and detail rules use the reduced size')
-  assert.ok(sizes.filter(size => size !== 6.75).every(size => size >= 9), 'titles, headers and legends keep their sizes')
+  assert.ok(sizes.filter(size => size !== 7.25).every(size => size >= 9), 'titles, headers and legends keep their sizes')
 })
 
 test('print CSS: tile text is black in every tone, backgrounds and borders are kept, screen styles unchanged', async () => {
@@ -389,15 +386,15 @@ test('group view: a shared session appears on each page of its groups and names 
   for (const [group, other] of [[first, second], [second, first]]) {
     const tiles = tileAt(lane(group), sharedTime)
     assert.equal(tiles.length, 1, `the shared session is on the ${group.name} page`)
-    assert.deepEqual(tiles[0].lines, [group.name])
+    assert.deepEqual(tiles[0].lines, [], 'the group is the page title, not repeated in the tile')
     assert.ok(!JSON.stringify(lane(group)).includes(other.name), `${other.name} is not named on the ${group.name} page`)
   }
 })
 
 test('group view: a single-group session stays on its own group page only, and names that group', () => {
   const { first, second, lane } = groupLanes()
-  assert.deepEqual(tileAt(lane(first), firstOnlyTime).map(box => box.lines), [[first.name]])
-  assert.deepEqual(tileAt(lane(second), secondOnlyTime).map(box => box.lines), [[second.name]])
+  assert.deepEqual(tileAt(lane(first), firstOnlyTime).map(box => box.lines), [[]])
+  assert.deepEqual(tileAt(lane(second), secondOnlyTime).map(box => box.lines), [[]])
   assert.equal(tileAt(lane(first), secondOnlyTime).length, 0)
   assert.equal(tileAt(lane(second), firstOnlyTime).length, 0)
 })
@@ -405,7 +402,7 @@ test('group view: a single-group session stays on its own group page only, and n
 test('group view: every coach of a shared session stays listed beside the page group', () => {
   const { first, second, coachA, coachB, lines } = groupLanes({ withCoaches: true })
   for (const group of [first, second]) {
-    assert.deepEqual(lines(group), Array(2).fill(`${group.name} — ${coachA.name}, ${coachB.name}`))
+    assert.deepEqual(lines(group), Array(2).fill(`${coachA.name}, ${coachB.name}`))
   }
 })
 
@@ -413,7 +410,7 @@ test('group view: a group filter prints only the sessions of that group', () => 
   const { first, model, lane, lines } = groupLanes({ filters: { groups: [bundle.groups[0].id] } })
   assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
   assert.equal(lane(first).cells.flat().length, 2, 'the session of the other group is excluded')
-  assert.deepEqual(lines(first), [first.name, first.name])
+  assert.deepEqual(lines(first), [])
 })
 
 test('group view: a session without group keeps its recorded state and the source items are not mutated', () => {
@@ -425,7 +422,15 @@ test('group view: a session without group keeps its recorded state and the sourc
   const options = { ...preferences(), view: 'groups' }
   const model = sheetModel(input([none, absent], { options }), fr, dayLabel)
   assert.deepEqual(model.lanes.map(entry => entry.title), [fr('Without group')])
-  assert.deepEqual(boxes(model).flatMap(box => box.lines), [fr('Assignment not recorded')])
+  // "Without group" already says it: the same words are not repeated in the tile.
+  assert.deepEqual(boxes(model).flatMap(box => box.lines), [])
+  // A distinct fact stays: an invalid source entry, and the coaches of the session.
+  const invalid = at(720, 780, { resource, groups: { state: 'invalid', ids: [] }, coaches: { state: 'listed', ids: [bundle.coaches[0].id] } })
+  const kept = sheetModel(input([invalid], { options }), fr, dayLabel)
+  assert.deepEqual(boxes(kept).flatMap(box => box.lines), [`${fr('Invalid in source')} — ${bundle.coaches[0].name}`])
+  // Another dimension keeps its own statement: a coach lane without group information elsewhere.
+  const coachView = sheetModel(input([absent], { options: { ...preferences(), view: 'coaches' } }), fr, dayLabel)
+  assert.deepEqual(boxes(coachView).flatMap(box => box.lines), [fr('Assignment not recorded')])
 })
 
 test('coach view is unchanged: all groups of a session are listed and every coach is kept', () => {
@@ -437,8 +442,9 @@ test('coach view is unchanged: all groups of a session are listed and every coac
   const options = { ...preferences(), view: 'coaches' }
   const model = sheetModel(input([shared], { options }), fr, dayLabel)
   assert.deepEqual(model.lanes.map(entry => entry.title).sort(), [coachA.name, coachB.name].sort())
-  const expected = `${first.name}, ${second.name} — ${coachA.name}, ${coachB.name}`
-  for (const lane of model.lanes) assert.deepEqual(lane.cells.flat().flatMap(box => box.lines), [expected])
+  // Each coach's page is titled with the coach: the other coach is listed, not the page's own.
+  const other = { [coachA.name]: coachB.name, [coachB.name]: coachA.name }
+  for (const lane of model.lanes) assert.deepEqual(lane.cells.flat().flatMap(box => box.lines), [`${first.name}, ${second.name} — ${other[lane.title]}`])
 })
 
 // Coach view (sheetModel with view "coaches"): a session with several coaches lists all of them on
@@ -460,10 +466,10 @@ function coachLanes({ filters = {} } = {}) {
   return { first, second, model, lane, lines }
 }
 
-test('coach view: a multi-coach session lists every coach, the current one included, on each page', () => {
+test('coach view: a multi-coach session lists the co-coaches on each page, not the page coach it is titled with', () => {
   const { first, second, lines } = coachLanes()
-  const both = `${first.name}, ${second.name}`
-  for (const coach of [first, second]) assert.ok(lines(coach).some(entry => entry.includes(both)), `${coach.name} page lists ${both}`)
+  assert.ok(lines(first).some(entry => entry.includes(second.name) && !entry.includes(first.name)))
+  assert.ok(lines(second).some(entry => entry.includes(first.name) && !entry.includes(second.name)))
 })
 
 test('coach view: a single-coach session stays unrepeated and each page holds only its own sessions', () => {
@@ -478,5 +484,36 @@ test('coach view: a coach filter prints only that coach sessions, shared ones wi
   const { first, second, model, lane, lines } = coachLanes({ filters: { coaches: [bundle.coaches[0].id] } })
   assert.deepEqual(model.lanes.map(entry => entry.title), [first.name])
   assert.equal(lane(first).cells.flat().length, 2, 'the session of the other coach is excluded')
-  assert.ok(lines(first).some(entry => entry.includes(`${first.name}, ${second.name}`)))
+  assert.ok(lines(first).some(entry => entry.includes(second.name)), 'the co-coach stays listed')
+  assert.ok(lines(first).every(entry => !entry.includes(first.name)), 'the page coach is not repeated')
+})
+
+test('the PDF legend no longer carries the observed-schedules sentence; the web page keeps it', async () => {
+  const { readFileSync } = await import('node:fs')
+  const sheet = rendered(sheetModel(input(all), fr, dayLabel), fr)
+  const text = sheet.all().map(node => node.textContent ?? '').join(' ')
+  assert.ok(!text.includes('ne confirment ni les allocations'))
+  assert.ok(text.includes('Lignes : groupes — formateurs.'))
+  assert.match(readFileSync(new URL('../view.js', import.meta.url), 'utf8'), /Observed schedules do not confirm/)
+})
+
+test('print CSS: the legend is set 8 pt below the table, with a selector that beats the paragraph reset; tile tones are slightly more saturated, black text stays above 15:1', async () => {
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.ps-sheet p\.ps-foot\{margin-top:8pt/)
+  assert.ok(css.indexOf('.ps-sheet p{margin:0 0 2pt') < css.indexOf('.ps-sheet p.ps-foot'))
+  const channel = value => { const v = value / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+  const luminance = hex => [1, 3, 5].map(i => channel(parseInt(hex.slice(i, i + 2), 16))).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+  const tones = [...css.matchAll(/--tone-(\w+)-bg:(#[0-9a-f]{6})/g)]
+  assert.equal(tones.length, 8)
+  for (const [, name, bg] of tones) assert.ok((luminance(bg) + 0.05) / 0.05 > 15, `${name} keeps a contrast above 15:1 with black`)
+})
+
+test('the line-order sentence follows the view: none for groups, "other coaches" for coaches, the full pair for resources', () => {
+  const legend = view => rendered(sheetModel(input(all, { options: { ...preferences(), view } }), fr, dayLabel), fr)
+    .all().find(node => node.className === 'ps-foot').textContent
+  assert.ok(!legend('groups').includes('Lignes :'))
+  assert.ok(legend('coaches').includes('Lignes : groupes — autres formateurs.'))
+  assert.ok(legend('resources').includes('Lignes : groupes — formateurs.'))
+  assert.ok(legend('groups').startsWith('Sans mention : cours collectif.'), 'no leading space')
 })

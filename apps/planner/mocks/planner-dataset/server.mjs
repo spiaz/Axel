@@ -92,11 +92,10 @@ export function runtimeOptions(args, env, interactive) {
 }
 
 export function createSession({ source = fixture, working, bind = '127.0.0.1', proxy,
-  origin: external, credential, demo, reviewWeek, signOut } = {}) {
+  origin: external, credential, reviewWeek, signOut } = {}) {
   const payloads = buildPayloads(source)
   const page = assets.get('/').body.toString().replace('{{source}} · Read only',
     working ? 'Working schedule · Edit' : source === fixture ? 'Synthetic data · Read only' : 'Private data · Read only')
-    .replace('{{banner}}', demo ? '<div id="demo" class="demo">Démonstrateur — Planning non officiel.</div>' : '')
     // Allow-list again at render time: the value can only ever be a plain path.
     .replace('{{signOut}}', (signOut ?? '').replace(/[^A-Za-z0-9._~/-]/g, ''))
   const weekly = (code, refresh = false) => {

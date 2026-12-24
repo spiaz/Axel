@@ -213,12 +213,14 @@ test('each period remembers its own density; zoom and hide-empty survive switchi
   assert.equal(find(env, 'Detailed')['aria-pressed'], 'true')
 })
 
-test('demo warning remains explicit before authentication in both languages', async t => {
+test('the login page is titled Planning in both languages, with no demonstration mention', async t => {
   const env = await open(t, 'fr')
-  const banner = document.querySelector('#demo')
-  assert.equal(banner.textContent, 'Démonstrateur — Planning non officiel.')
+  assert.equal(document.title, 'Axel · Planning')
+  const heading = () => document.querySelector('form').querySelector('h1').textContent
+  assert.equal(heading(), 'Planning')
   env.en.click()
-  assert.equal(banner.textContent, 'Demonstrator — Unofficial schedule.')
+  assert.equal(heading(), 'Schedule')
+  assert.doesNotMatch(document.title + heading(), /Aperçu|preview|démonstrateur|demonstrator|non officiel/i)
 })
 
 test('New week defaults to the latest Monday plus seven days and opens a bilingual empty draft', async t => {
@@ -256,14 +258,16 @@ test('New week defaults to the latest Monday plus seven days and opens a bilingu
   assert.equal(command.fields.mode, 'blank')
   assert.equal(command.fields.includeCP, false)
   assert.ok(titleOf(env).endsWith('NEXT'))
-  assert.ok(find(env, 'Draft'))
+  assert.ok(find(env, 'Working week'))
+  assert.ok(!find(env, 'Draft'))
   assert.ok(find(env, 'No imported source for this week.'))
   assert.ok(!find(env, 'Source fidelity'))
   assert.ok(find(env, 'New activity'))
   assert.ok(find(env, 'Unsaved changes'))
   assert.equal(env.main.nodes().find(n => n['aria-label'] === 'Week' && n.children.length === 3).value, 'NEXT')
   env.fr.click()
-  assert.ok(find(env, 'Brouillon'))
+  assert.ok(find(env, 'Semaine de travail'))
+  assert.ok(!find(env, 'Brouillon'))
   assert.ok(find(env, 'Nouvelle semaine'))
 })
 

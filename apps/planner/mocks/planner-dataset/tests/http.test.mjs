@@ -190,7 +190,8 @@ test('HTTPS demo checks actual peer, Host, Origin and credentials for reads and 
     })
   }
   const call = await start(options)
-  assert.match((await call('/')).text, /Démonstrateur — Planning non officiel\./)
+  const home = (await call('/')).text
+  assert.doesNotMatch(home, /Démonstrateur|non officiel|Aperçu|id="demo"/)
   const fake = { 'X-Forwarded-Host': host, 'X-Forwarded-Proto': 'https', 'X-Forwarded-User': 'example' }
   for (const path of ['/api/resources', '/api/weeks', '/api/weeks/SYN-A']) {
     assert.equal((await call(path, fake)).status, 401)

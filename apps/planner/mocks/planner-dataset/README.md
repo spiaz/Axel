@@ -130,7 +130,7 @@ code is independent of ISO numbering. Duplicate codes (ignoring case) and
 duplicate start dates are refused.
 
 Start blank, copy an existing week or select a named template. Confirm with
-**Create draft** to open the new week on Monday. Existing filters still
+**Create week** to open the new week on Monday. Existing filters still
 apply. Use the week selector once the schedule has more than two weeks.
 Drafts have working counts and no imported source totals. Imported weeks
 retain their source summaries and receive no approval status. Creating a
@@ -208,8 +208,8 @@ node apps/planner/mocks/planner-dataset/server.mjs
 | Variable | Behaviour |
 | --- | --- |
 | PLANNER_SECRET_FILE | Absolute credential file path. Required without a terminal or with an external origin. |
-| PLANNER_ORIGIN | One canonical HTTPS origin, with no trailing slash, credentials, path or query. Enables the unofficial schedule banner. |
-| PLANNER_DEMO | Set to 1 to show the bilingual banner locally. Default 0. HTTPS always shows it. |
+| PLANNER_ORIGIN | One canonical HTTPS origin, with no trailing slash, credentials, path or query. Enables the HTTPS checks. |
+| PLANNER_DEMO | Accepted for compatibility (0 or 1). No banner is displayed any more. |
 | PLANNER_BIND | Defaults to loopback. An explicit private IPv4 interface requires HTTPS configuration and a fixed proxy peer. Wildcards and public addresses are refused. |
 | PLANNER_PROXY_IP | Required only for a private interface. Exact private IPv4 address of the proxy as seen on the socket. |
 | PLANNER_PORT | Optional port from 1 to 65535. Omit the positional port when using this variable. |
@@ -234,7 +234,7 @@ Start with the synthetic data described above. Use an independent directory
 per deployment. Keep working files, backups
 and credentials outside Git. Obtain explicit authorisation before using
 any real or pseudonymised records. Test authentication, save, restart,
-backup recovery and the unofficial banner through the actual proxy.
+backup recovery through the actual proxy.
 
 ## Access model
 
@@ -437,10 +437,15 @@ The **PDF** menu (choose the current view) in the week header opens the browser 
 with a weekly sheet. It follows the view (resources, coaches or groups) and the filters
 on screen, and always covers the whole week. Choose A4 landscape and "Save as PDF".
 
-- Shows the recorded seasonal week code, the season, the Monday start and the end
-  (start plus six days), and the timezone. The ISO week is not used as a label.
-- States the real status: "Draft" for working drafts, "Imported source, not a draft"
-  otherwise. Unsaved changes are flagged.
+- Page head: the Axel mark top left, the season top right. A compact sheet then has a title naming the
+  context (training schedule, coach schedules or resource schedules), and a reference line
+  `SE17 | Du 21 au 27 décembre 2026` (recorded seasonal code, then the Monday and the Sunday). Each table
+  is titled with its group, coach or resource. Filters in force and unsaved changes are stated under the reference.
+- No demonstration mention, status (draft or imported), slot counter, time zone or print timestamp. The
+  edition date (`Édité le dd.mm.yyyy`) closes the sheet; the page number is in the bottom right margin (`9/12`).
+- Colours: titles night blue (#14284b), table headers light grey, 0.75 pt borders (#3d4652); the resource tones keep their hues, with a slightly more saturated background (black text above 15:1).
+- The legend sits 8 pt below the table. Its line-order sentence follows the view: none for groups (tiles name only coaches), "groups — other coaches" for coaches, "groups — coaches" for resources. A filter that only selects the page's own entity is not printed under the reference.
+- In a group's or coach's table or page, the title is not repeated in the tiles; "Assignment not recorded" is not repeated on a "Without group" or "Without coach" lane.
 - Cancelled activities are not printed. Alternatives are marked "not confirmed".
   Times use the 24-hour format.
 - Private lessons (CP) print their participants as display labels, `CP · Emma D.`, with
@@ -458,11 +463,9 @@ on screen, and always covers the whole week. Choose A4 landscape and "Save as PD
 - Group lessons carry no label. Missing assignments are stated; not-applicable
   dimensions are omitted.
 - Page margins are 10 mm on the top, left and right, and 14 mm at the bottom, which
-  holds the native footer: the unofficial-demonstrator mention on the left and the page
-  number on the right. In Chrome, choose "Marges par défaut" (default margins) in the
-  print dialog, or the @page margins are replaced by the dialog's setting. The mention
-  is also printed in the body, on the first page, for browsers without margin boxes.
-- Entry text (times, labels, assignments) is 6.75 pt, with bold times. Titles, headers
+  holds the native page number on the right (`n/N`). In Chrome, choose "Marges par défaut"
+  (default margins) in the print dialog, or the @page margins are replaced by the dialog's setting.
+- Entry text (times, labels, assignments) is 7.25 pt, with bold times. Titles, headers
   and legends keep 9 pt or more. Pagination and repeated header rows come from the
   browser's print engine, so output varies slightly between browsers. The sheet is a
   list per day and lane, not a pixel timeline.
@@ -535,7 +538,7 @@ Rules of the coach document:
 - An active coach has at least one non-cancelled activity in the week. Membership is decided by stable identifiers; names only order and label the sections.
 - Sections are sorted alphabetically by name. Two coaches with the same name are labelled with their identifiers.
 - An activity shared by several coaches appears once in each of their sections. Activities without an assigned coach are not printed, and no assignment is invented.
-- Each coach starts on a new page. Continuation pages repeat the coach, the seasonal code and the dates. The alternatives, uncertainties and draft or unsaved mentions follow the existing sheet.
+- Each coach starts on a new page. The coach's name is the page title (22 pt, bold) with the context, the seasonal code and the dates beneath; this head is the first row of the table header, so a continuation page repeats it. The alternatives and uncertainties follow the existing sheet.
 - Private-lesson participants appear as display labels only (see "Printable weekly sheet"). No identifier and no planning comment is printed.
 - One print dialog opens for the whole document. Nothing is generated as individual files or as an archive.
 - With no active coach, the action prints nothing and shows "No active coach this week."
@@ -604,13 +607,13 @@ apply to both actions.
 - **Pagination**: Compact (default) or Individualised. The individualised label follows the view: "One group per page",
   "One coach per page" or "One resource per page".
   - *Current view and filters*, individualised: one sheet per group, coach or resource of the view, each on a new page, with
-    the same projection, filters and rules as the compact sheet (a group page names only its group; every coach of a shared
+    the same projection, filters and rules as the compact sheet (a group's page is titled with the group, so its tiles neither repeat it nor name another group; every coach of a shared
     session stays listed). A filter that matches nothing falls back to the compact sheet.
   - *All coaches of the week* is already one page per coach, whole week, ignoring view and filters, and stays a separate
     action. With Individualised it only gains the fit below.
 - **Fit**: an individualised page aims at a single A4 page. An estimate from the text (pessimistic, see `fitTier` in
-  `print.js`) tightens the spacing (`ps-tight`) for a loaded entity; type sizes never change (tile text stays 6.75 pt). If it still
-  does not fit, the table continues on the next page: the lane title, the entity, the seasonal code, the dates and the day
+  `print.js`) tightens the spacing (`ps-tight`) for a loaded entity; type sizes never change (tile text stays 7.25 pt). If it still
+  does not fit, the table continues on the next page: the page head (name, context, seasonal code and dates) and the day
   headers repeat, no entry is split, and the footer numbers the pages.
 
 Verification: `tests/print-options.test.mjs` and the last test of `tests/app.test.mjs` (synthetic data). The native Chromium

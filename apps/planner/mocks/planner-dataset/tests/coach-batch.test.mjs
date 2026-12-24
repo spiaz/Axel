@@ -105,22 +105,25 @@ test('each coach starts on a new page; the first sheet does not break', () => {
   assert.equal(host.children[1].className.includes('ps-break'), true)
 })
 
-test('continuation pages repeat the coach, the seasonal code and the dates', () => {
+test('the coach is the page title, with the context, the seasonal code and the dates, in the repeating header', () => {
   const [model] = coachSheets(inputOf([A]), fr, dayLabel)
   const sheet = renderSheet(doc, model, fr)
-  const meta = sheet.nodes().filter(n => n.className === 'ps-meta')
-  assert.equal(meta.length, 1)
-  assert.ok(meta[0].textContent.includes(model.coach.label))
-  assert.ok(meta[0].textContent.includes(model.title))
-  assert.ok(meta[0].textContent.includes(model.period))
+  const table = sheet.nodes().find(n => n.tag === 'table')
+  const header = table.nodes().find(n => n.tag === 'thead')
+  const text = header.nodes().map(n => n.textContent)
+  assert.equal(header.nodes().filter(n => n.tag === 'h1').map(n => n.textContent).join(), model.coach.label)
+  assert.ok(text.includes('Planning du formateur'))
+  assert.ok(text.includes(model.reference))
+  assert.equal(sheet.nodes().filter(n => n.tag === 'h1').length, 1, 'printed once: no separate head outside the table')
+  assert.equal(sheet.nodes().some(n => n.className === 'ps-meta'), false)
 })
 
-test('the whole-week footer replaces the view-and-filters sentence in coach sheets only', () => {
+test('coach sheets and compact sheets carry the same legend, without a scope sentence', () => {
   const [model] = coachSheets(inputOf([A]), en, dayLabel)
-  const sheet = renderSheet(doc, model, en)
-  const footer = texts(sheet).join(' ')
-  assert.ok(footer.includes('This sheet covers the whole week for one coach.'))
+  const footer = texts(renderSheet(doc, model, en)).join(' ')
+  assert.ok(footer.includes('Cancelled activities are not shown.'))
   assert.equal(footer.includes('Only the current view and filters are printed.'), false)
+  assert.equal(footer.includes('This sheet covers the whole week for one coach.'), false)
 })
 
 test('no identifier or planning comment reaches the coach sheets; participants appear as labels only', () => {
@@ -189,4 +192,12 @@ test('the print menu opens on click, closes after a choice, on Escape and on out
   assert.equal(status.attributes?.role ?? status.role, 'status')
   assert.equal(status.children[1].textContent, 'No active coach this week.')
   assert.equal(status.children[0].attributes?.['aria-hidden'] ?? status.children[0]['aria-hidden'], 'true')
+})
+
+test('a coach sheet names the coach once: the filter that selects the coach is not printed again under the reference', () => {
+  const [model] = coachSheets(inputOf([A]), fr, dayLabel)
+  assert.deepEqual(model.filters, [model.coach.label.replace(/ \(.*\)$/, '')], 'the model still records the selection')
+  const text = texts(renderSheet(doc, model, fr))
+  assert.equal(text.filter(line => line.includes(model.coach.label)).length, 1)
+  assert.equal(renderSheet(doc, model, fr).nodes().some(n => n.className === 'ps-filters'), false)
 })

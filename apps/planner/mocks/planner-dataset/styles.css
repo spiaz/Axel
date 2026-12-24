@@ -1,12 +1,12 @@
 :root{
-  --tone-green-bg:#dff6ed;--tone-green-text:#096b55;--tone-green-accent:#1ea67f;
-  --tone-blue-bg:#deefff;--tone-blue-text:#145b93;--tone-blue-accent:#358cd3;
-  --tone-orange-bg:#ffedd5;--tone-orange-text:#985015;--tone-orange-accent:#ed912e;
-  --tone-pink-bg:#fce7f3;--tone-pink-text:#9f336d;--tone-pink-accent:#cf568c;
-  --tone-gray-bg:#e7edf4;--tone-gray-text:#415970;--tone-gray-accent:#70879b;
-  --tone-purple-bg:#eee7ff;--tone-purple-text:#543799;--tone-purple-accent:#8964ce;
-  --tone-teal-bg:#d5f5fa;--tone-teal-text:#155b68;--tone-teal-accent:#2294a6;
-  --tone-gold-bg:#fff4c9;--tone-gold-text:#805805;--tone-gold-accent:#d2a01c;
+  --tone-green-bg:#d3f7e9;--tone-green-text:#096b55;--tone-green-accent:#1ea67f;
+  --tone-blue-bg:#d4eaff;--tone-blue-text:#145b93;--tone-blue-accent:#358cd3;
+  --tone-orange-bg:#ffe9cb;--tone-orange-text:#985015;--tone-orange-accent:#ed912e;
+  --tone-pink-bg:#fedaef;--tone-pink-text:#9f336d;--tone-pink-accent:#cf568c;
+  --tone-gray-bg:#dee8f3;--tone-gray-text:#415970;--tone-gray-accent:#70879b;
+  --tone-purple-bg:#e7ddff;--tone-purple-text:#543799;--tone-purple-accent:#8964ce;
+  --tone-teal-bg:#c6f7ff;--tone-teal-text:#155b68;--tone-teal-accent:#2294a6;
+  --tone-gold-bg:#fff2bf;--tone-gold-text:#805805;--tone-gold-accent:#d2a01c;
 }
 *{box-sizing:border-box}
 body{margin:0;background:#f4f9fc;color:#10283a;font:14px/1.45 Arial,sans-serif}
@@ -219,7 +219,6 @@ button:disabled{opacity:.55;cursor:default}
 .activity-form :is(h3,.wide,label:has(select:only-child):has(option:disabled)){grid-column:1/-1}
 .activity-form h3{margin:6px 0 0}
 .activity-form select{min-width:0;max-width:100%}
-.demo{background:#fff0c9;color:#663a06;border-bottom:1px solid #e5c481;text-align:center;font-weight:700;padding:9px 14px}
 .week-form .wide{grid-column:1/-1}
 .week-form .include-cp:not([hidden]){display:flex;gap:8px;align-items:center}
 .week-form p{color:#385672}
@@ -265,17 +264,27 @@ button:disabled{opacity:.55;cursor:default}
   .print-sheet{display:block}
   .ps-sheet{box-sizing:border-box;font:9pt/1.3 Arial,sans-serif;color:#000}
   .ps-sheet p{margin:0 0 2pt;font-size:9pt;color:#000}
-  .ps-sheet h1{font-size:15pt;margin:0 0 3pt;letter-spacing:0}
-  .ps-brand,.ps-strong{font-weight:bold}
-  .ps-note{font-size:9pt}
+  /* Titles in night blue, table headers in light grey, borders dark enough for screen, laser and photocopy. */
+  .ps-sheet h1{font-size:16pt;line-height:1.2;margin:2pt 0 2pt;letter-spacing:0;color:#14284b;overflow-wrap:anywhere}
+  .ps-bar{display:flex;justify-content:space-between;align-items:baseline;font-size:9pt}
+  .ps-brand{font-weight:bold;color:#14284b;letter-spacing:.02em}
+  .ps-season{font-weight:normal}
+  .ps-sheet p.ps-ref{font-size:10pt;font-weight:bold}
+  .ps-sheet p.ps-context{font-size:11pt;color:#14284b}
+  .ps-sheet p.ps-filters{font-size:9pt}
+  .ps-head{margin-bottom:4pt}
   .ps-lane{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6pt}
   .ps-lane thead{display:table-header-group}
   .ps-lane tr{break-inside:auto}
   .ps-lane col{width:14.2857%}
-  .ps-lane th,.ps-lane td{border:.5pt solid #777;padding:3pt 4pt;vertical-align:top;text-align:left;overflow-wrap:anywhere}
-  .ps-lane th{background:#e9eef2;font-size:9pt;font-weight:bold}
-  .ps-lane .ps-lane-title{text-align:left;font-size:10pt}
-  .ps-lane .ps-meta{text-align:left;font-size:9pt;font-weight:normal;background:#fff}
+  .ps-lane th,.ps-lane td{border:.75pt solid #3d4652;padding:3pt 4pt;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+  .ps-lane th{background:#e4e8ee;font-size:9pt;font-weight:bold}
+  .ps-lane .ps-lane-title{text-align:left;font-size:11pt;color:#14284b}
+  /* Individualised page: the head is the first table-header row, with no box of its own; the lane name is the page title. */
+  .ps-lane th.ps-page-head{background:#fff;border:0;border-bottom:.75pt solid #3d4652;padding:0 0 5pt}
+  .ps-lane h1.ps-lane-title{font-size:22pt;font-weight:bold;margin:8pt 0 1pt}
+  .ps-lane th.ps-page-head p{font-weight:normal}
+  .ps-lane th.ps-page-head p.ps-ref{font-weight:bold}
   .planner-tip{display:none!important}
   .ps-sheet,.ps-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ps-break{break-before:page}
@@ -292,9 +301,11 @@ button:disabled{opacity:.55;cursor:default}
   .ps-entry{display:block;margin:0 0 2pt;padding:1.5pt 2pt;border-left:1.5pt solid #000;line-height:1.2;break-inside:avoid}
   .ps-entry.ps-band-b{background:#eef2f5}
   .ps-entry.ps-alt{border-left-style:dashed}
-  .ps-entry b{display:block;font-weight:bold;font-size:6.75pt}
-  .ps-entry span{display:block;font-size:6.75pt}
-  .ps-foot{margin-top:6pt;font-size:9pt}
+  .ps-entry b{display:block;font-weight:bold;font-size:7.25pt}
+  .ps-entry span{display:block;font-size:7.25pt}
+  /* After ".ps-sheet p" in specificity: otherwise its margin resets these. */
+  .ps-sheet p.ps-foot{margin-top:8pt;font-size:9pt}
+  .ps-sheet p.ps-issued{margin-top:2pt;font-size:9pt}
   /* Individualised page that would not fit with the normal spacing: tighter spacing, same type sizes. */
   .ps-lane.ps-tight th,.ps-lane.ps-tight td{padding:2pt 3pt}
   .ps-lane.ps-tight .ps-entry{margin-bottom:1pt;padding:1pt 2pt}
@@ -304,7 +315,6 @@ button:disabled{opacity:.55;cursor:default}
 @media screen {
   header {padding:5px 3%;gap:12px}
   header svg {height:38px;width:42px}
-  .demo {padding:4px 10px;font-size:13px}
   main {width:94%;margin:12px auto}
   .planner-heading,.planner-bar,.planner-actions {gap:6px}
   .planner-bar {flex:1 1 auto}
@@ -349,4 +359,13 @@ button:disabled{opacity:.55;cursor:default}
   .lesson-pairs span {font-weight:600}
   .activity-detail .assignments {gap:6px}
   .activity-detail .edit-actions button {font-size:13px}
+}
+
+/* Same palette as the printed sheets: night-blue titles, light-grey table headers, borders that stay visible. */
+@media screen {
+  h1,h2 {color:#14284b}
+  .weekly>.week-row:first-child,.time-header .side,.time-header .axis {background:#e4e8ee}
+  .time-header .axis small {border-left-color:#6b7b8b}
+  .lane,.week-row {border-color:#aab6c2}
+  .week-row>button,.week-cell,.side {border-color:#aab6c2}
 }

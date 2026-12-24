@@ -452,5 +452,5 @@ export function weekForm(dialog, state, template = false) {
   }
   form.append(include, node('p', t('Only active, non-alternative slots are copied. Individual participants are never copied.')),
     feedback)
-  finish(dialog, state, form, command, key, template ? 'Create template' : 'Create draft')
+  finish(dialog, state, form, command, key, template ? 'Create template' : 'Create week')
 }
