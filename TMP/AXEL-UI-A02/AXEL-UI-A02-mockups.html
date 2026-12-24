@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXEL-UI-A02 · Maquettes (non contractuelles)</title>
+<style>
+:root{--ink:#10283a;--blue:#075f8b;--night:#14284b;--line:#aab6c2;--hd:#e4e8ee;
+--green-bg:#d3f7e9;--green-t:#096b55;--green-a:#1ea67f;--blue-bg:#d4eaff;--blue-t:#145b93;--blue-a:#358cd3;
+--orange-bg:#ffe9cb;--orange-t:#985015;--orange-a:#ed912e;--pink-bg:#fedaef;--pink-t:#9f336d;--pink-a:#cf568c}
+*{box-sizing:border-box}body{margin:0;background:#f4f9fc;color:var(--ink);font:14px/1.45 Arial,sans-serif;padding:20px}
+h1{color:var(--night);font-size:22px;margin:0 0 4px}h2{color:var(--night);font-size:17px;margin:28px 0 6px}
+p.note{color:#3f5668;margin:2px 0 10px;max-width:900px}
+.frame{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;max-width:1100px}
+.label{font-size:12px;font-weight:bold;color:#3f5668;margin:0 0 6px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+button,.btn{font:600 13px Arial;border:1px solid #8fa3b3;border-radius:9px;background:#fff;color:var(--ink);padding:7px 10px}
+.primary{background:var(--blue);color:#fff;border-color:transparent}
+.seg{display:inline-flex;background:#edf4f8;border-radius:9px;padding:2px;gap:2px}.seg .btn{border:0;background:transparent;padding:5px 9px;color:#365a70}
+.seg .on{background:var(--blue);color:#fff}
+.chip{display:inline-block;background:#fff;border:1px dashed #8fa3b3;border-radius:9px;padding:4px 8px;font-size:12px;color:#3f5668}
+.dirty{color:#7a3a0c;font-weight:600}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--orange-a);margin-right:5px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;max-width:1100px}
+.tile{display:inline-block;border-left:3px solid var(--a);background:var(--bg);color:var(--t);padding:3px 8px;border-radius:2px;font-size:12px;min-width:150px}
+.tile b{display:block}.g{--bg:var(--green-bg);--t:var(--green-t);--a:var(--green-a)}.b{--bg:var(--blue-bg);--t:var(--blue-t);--a:var(--blue-a)}
+.o{--bg:var(--orange-bg);--t:var(--orange-t);--a:var(--orange-a)}.p{--bg:var(--pink-bg);--t:var(--pink-t);--a:var(--pink-a)}
+.grid{border:1px solid var(--line)}.row{display:flex;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.side{width:110px;padding:8px;border-right:1px solid var(--line);font-weight:bold}.hd{background:var(--hd);color:#33495a}
+.cell{flex:1;padding:6px;display:flex;gap:6px;align-items:center;position:relative}.plus{border:1px dashed #8fa3b3;border-radius:6px;padding:0 6px;font-size:12px;color:#3f5668;margin-left:6px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:12px;max-width:420px}
+.snack{position:sticky;bottom:8px;display:inline-flex;gap:14px;align-items:center;background:#10283a;color:#fff;border-radius:10px;padding:9px 14px;margin-top:8px}
+.snack u{color:#9fe0ff;font-weight:bold}.danger{color:#8a1c1c;border-color:#c98b8b}
+</style>
+<h1>AXEL-UI-A02 · Maquettes de la phase d'audit</h1>
+<p class="note">Maquettes statiques, données synthétiques, couleurs métier du produit conservées. Ce ne sont <b>pas des captures</b> de l'application (Chromium ne démarre pas dans l'environnement de l'agent) : elles illustrent les propositions Q5 à Q16 de <code>AXEL-UI-A02-roadmap.md</code>, avant arbitrage.</p>
+
+<h2>A · Barre de travail : aujourd'hui et proposée (Q5, Q6, Q14, Q15)</h2>
+<div class="cols">
+ <div class="frame"><p class="label">Aujourd'hui (≈ 33 contrôles visibles avant la première voie)</p>
+  <div class="bar"><b>ven. 18 déc. · Semaine saisonnière SE17</b><span class="chip">Semaine de travail</span><button>‹</button><button>SE17 · 2026-12-14 ▾</button><button>›</button><button>PDF ▾</button></div>
+  <div class="bar"><button class="primary">Nouvelle activité</button><button class="primary" style="opacity:.55">Enregistrer</button><button>Autres actions ▸</button></div>
+  <div class="bar dirty">Modifications non enregistrées</div>
+  <div class="bar"><span class="seg"><span class="btn on">Ressources</span><span class="btn">Formateurs</span><span class="btn">Groupes</span></span>
+   <span class="seg"><span class="btn on">Jour</span><span class="btn">Semaine</span></span><span class="seg"><span class="btn">Compact</span><span class="btn on">Détaillé</span></span>
+   <span class="seg"><span class="btn">50 %</span><span class="btn">75 %</span><span class="btn on">100 %</span><span class="btn">150 %</span></span><label><input type="checkbox"> Masquer les ressources sans activité</label></div>
+  <div class="bar"><button>Filtres ▾</button><button>Réinitialiser</button><span class="chip" style="background:#e4f4fc;border:0;color:#075f8b">Affichées · 12 activités</span><button>Source</button><button>Bilan de la semaine</button></div>
+ </div>
+ <div class="frame"><p class="label">Proposé (≈ 25 contrôles, jours et en-tête compris) · une seule action primaire, état d'enregistrement visible</p>
+  <div class="bar"><button>Aujourd'hui</button><button>‹</button><button>SE17 ▾</button><button>›</button><b style="color:var(--night)">ven. 18 déc.</b><span class="chip">Semaine de travail</span><button style="margin-left:auto">PDF ▾</button></div>
+  <div class="bar"><span class="seg"><span class="btn on">Jour</span><span class="btn">Semaine</span></span>
+   <span class="seg"><span class="btn on">Ressources</span><span class="btn">Formateurs</span><span class="btn">Groupes</span></span><button>Filtres ▾</button><button>Affichage ▾</button><button>Informations ▾</button></div>
+  <div class="bar"><button class="primary">+ Nouvelle activité</button><span class="dirty" style="margin-left:auto"><span class="dot"></span>3 modifications non enregistrées</span><button class="primary">Enregistrer</button><small>Ctrl+S</small></div>
+  <p class="note" style="margin:6px 0 0">« Affichage » : densité, zoom, masquer les ressources vides. « Informations » : source, bilan de la semaine, légende, fuseau.</p>
+ </div>
+</div>
+
+<h2>B · Création depuis une voie (Q13) et couleurs métier</h2>
+<div class="frame"><div class="grid">
+ <div class="row hd"><div class="side hd">Heure locale</div><div class="cell">08:00 · · · 09:00 · · · 10:00 · · · 11:00</div></div>
+ <div class="row"><div class="side">Patinoire 1 <span class="plus" title="Nouvelle activité sur cette ressource">+</span></div><div class="cell"><span class="tile g"><b>08:30–09:30 · Glace</b>Groupe A · Coach 1</span><span class="tile b"><b>09:30–10:30 · Glace</b>Groupe B · Coach 2</span></div></div>
+ <div class="row"><div class="side">Salle 2 <span class="plus">+</span></div><div class="cell"><span class="tile o"><b>09:00–10:00 · Préparation physique</b>Groupe A · Coach 3</span><span class="tile p"><b>10:00–10:45 · Autonomie</b>Groupe C</span></div></div>
+</div></div>
+<p class="note">Le « + » est un bouton dans l'étiquette de voie (accessible au clavier) : il ouvre le formulaire avec la ressource et le jour préremplis. Aucun geste n'est ajouté sur la piste, donc pas de conflit avec le glisser des tuiles.</p>
+
+<h2>C · Panneau d'activité : une action principale (Q9) et formulaire guidé (Q11, Q12)</h2>
+<div class="cols">
+ <div class="panel"><b style="color:var(--night);font-size:16px">Patinoire 1</b> <span class="chip">1 activité</span><p style="margin:2px 0 8px;color:#3f5668">ven. 18 déc. · 08:30–09:30</p>
+  <p style="margin:0"><b>Formateur</b> Coach 1 · <b>Groupe</b> Groupe A</p>
+  <div class="bar" style="margin-top:10px"><button class="primary">Modifier</button><button>Dupliquer</button><button>Plus ▾</button></div>
+  <div class="bar"><small style="color:#3f5668">« Plus » : Scinder · Fusionner · </small><button class="danger">Annuler l'activité</button></div></div>
+ <div class="panel"><b style="color:var(--night);font-size:16px">Nouvelle activité</b>
+  <p style="margin:6px 0 2px">Début <input value="9h30" style="width:80px"> <span style="color:#3f5668">→ 09:30</span></p>
+  <p style="margin:2px 0">Fin <input value="10:30" style="width:80px"> <small>(début + 60 min, modifiable)</small></p>
+  <p style="margin:2px 0;color:#8a1c1c">Fin : saisissez une heure après le début (champ marqué, focus ici).</p>
+  <div class="bar"><button class="primary">Appliquer</button><button>Fermer</button></div></div>
+</div>
+
+<h2>D · Retour d'état et retour arrière (Q7, Q8)</h2>
+<div class="frame"><span class="tile g"><b>08:30–09:30 · Glace</b>Groupe A · Coach 1</span>
+ <div class="snack">Activité annulée · Patinoire 1, 08:30–09:30 <u>Rétablir</u></div><br>
+ <div class="snack">Activité déplacée vers Salle 2 · 09:00–10:00 <u>Annuler le déplacement</u></div></div>
+<p class="note">Remplace la boîte de confirmation native. Le bandeau a <code>role=status</code>, reste affiché jusqu'à la prochaine action et n'utilise que les commandes déjà existantes (annulation/réactivation, mise à jour avec les champs d'origine).</p>
+</html>
