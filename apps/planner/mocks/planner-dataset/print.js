@@ -19,9 +19,16 @@ export const printSettings = value => ({
   pagination: value?.pagination === 'individual' ? 'individual' : PRINT_DEFAULTS.pagination
 })
 
-const categories = { resources: 'Resources', coaches: 'Coaches', groups: 'Groups' }
 const missing = { absent: 'Assignment not recorded', unknown: 'Assignment not recorded', invalid: 'Invalid in source' }
 const emptyLane = { resources: 'Without resource', coaches: 'Without coach', groups: 'Without group' }
+// Context line under the title: plural on a sheet listing several lanes, singular under a lane's own name.
+// The last entry reads the assignment line of a tile, for what it holds in that view: a group's tiles name only
+// coaches (the group is the title), so nothing needs reading and there is no sentence.
+const contexts = {
+  groups: ['Training schedule', 'Training schedule', null],
+  coaches: ['Coach schedules', 'Coach schedule', 'Lines read: groups — other coaches.'],
+  resources: ['Resource schedules', 'Resource schedule', 'Lines read: groups — coaches.']
+}
 
 // Names of one dimension for one activity, in recorded order. `own` is an identifier to leave out
 // (the coach view passes it only for a session with that single coach); undefined leaves nothing out.
@@ -77,10 +84,14 @@ export function sheetModel(input, t, dayLabel) {
       // A private lesson is never merged: each keeps its own participants and coach.
       const key = item.type === 'cp' ? 'cp#' + entries.indexOf(item)
         : [when, label, resource, alternative, uncertain].join('|')
-      // A group page names only its own group, for a session of one group or of several. A page
-      // without a group (laneId null) keeps the recorded assignment state. Every coach stays listed.
-      const groups = view === 'groups' && laneId !== null ? lists.groups.get(laneId) ?? t('Unresolved') : assigned(item.groups, lists.groups, undefined, t)
-      const coaches = assigned(item.coaches, lists.coaches, view === 'coaches' && item.coaches.ids.length === 1 ? laneId : undefined, t)
+      // A group's own table or page is titled with that group, so its tiles do not repeat the name (and name no
+      // other group). A lane without a group (laneId null) keeps the recorded assignment state. Every coach stays listed.
+      // "Not recorded" on the lane that already says "Without group" (or coach) would only repeat it; an invalid
+      // source entry is a different fact and stays.
+      const redundant = (dimension, entry) => view === dimension && laneId === null && !entry.ids.length && missing[entry.state] === missing.absent
+      const groups = view === 'groups' && laneId !== null || redundant('groups', item.groups) ? '' : assigned(item.groups, lists.groups, undefined, t)
+      // A coach's own page or table is titled with that coach: the name is not repeated in the tile, the co-coaches are.
+      const coaches = redundant('coaches', item.coaches) ? '' : assigned(item.coaches, lists.coaches, view === 'coaches' ? laneId : undefined, t)
       // Groups and coaches read as "groups — coaches"; the legend in the footer explains the order.
       const line = groups && coaches ? groups + ' — ' + coaches : groups || coaches
       if (!merged.has(key)) merged.set(key, { time: when, label, resource, tone: colors.get(item.resource) ?? null, alternative, uncertain, count: 0, lines: [] })
@@ -99,18 +110,15 @@ export function sheetModel(input, t, dayLabel) {
     }
 
   return {
-    title: t('Seasonal week') + ' ' + week.code,
+    title: t(contexts[view][0]),
+    titleOne: t(contexts[view][1]),
+    legend: contexts[view][2] && t(contexts[view][2]),
     season: input.season,
-    timezone: input.timezone,
-    period: dateRange(week.dateStart, plusDays(week.dateStart, 6), locale, t),
-    // Only working drafts carry a status; an imported source week is not a draft.
-    status: week.status === 'draft' ? t('Draft') : t('Imported source'),
+    // "SE17 | Du 21 au 27 décembre 2026"
+    reference: week.code + ' | ' + dateRange(week.dateStart, plusDays(week.dateStart, 6), locale, t),
     unsaved: Boolean(dirty),
-    view: t(categories[view]),
     filters,
     printedAt,
-    shown: items.length,
-    total: all.length,
     days: days.map(day => dayLabel(day)),
     lanes: lanes.map(([id, entries]) => ({
       title: id === null ? t(emptyLane[view]) : lists[view].get(id) ?? t('Unresolved'),
@@ -120,13 +128,13 @@ export function sheetModel(input, t, dayLabel) {
 }
 
 // Fit of one lane on one A4 page, estimated from the text itself: 0 = the normal layout, 1 = tight spacing.
-// Type sizes never change (tile text stays 6.75 pt, see styles.css); only spacing tightens. The estimate is
+// Type sizes never change (tile text stays 7.25 pt, see styles.css); only spacing tightens. The estimate is
 // deliberately pessimistic (wide characters, whole wrapped lines). When even the tight layout is too tall the
 // table simply continues on the next page, with its title and day headers repeated and no entry split.
 const MM = 72 / 25.4
 const PAGE_MM = { landscape: { width: 277, height: 186 }, portrait: { width: 190, height: 273 } } // A4 less the @page margins
-const OVERHEAD = { landscape: 200, portrait: 215 } // pt: sheet head, table header rows, legend
-const TILE_PT = 6.75
+const OVERHEAD = { landscape: 188, portrait: 203 } // pt: page head, day header row, legend, edition date
+const TILE_PT = 7.25
 const GLYPH = 0.58 * TILE_PT // pt per character, pessimistic for a bold 6.75 pt sans-serif
 const SPACING = [{ entry: 5, cell: 6 }, { entry: 3, cell: 4 }] // pt per tile, pt per cell, by tier
 const ALTERNATIVE_NOTE = 30 // characters of the "Alternative, not confirmed" line, either language
@@ -152,22 +160,36 @@ function element(document, tag, text = '', css = '') {
   return node
 }
 
+// Brand on the left, season on the right.
+function bar(document, model, t) {
+  const row = element(document, 'div', '', 'ps-bar')
+  row.append(element(document, 'span', 'Axel', 'ps-brand'), element(document, 'span', model.season ? t('Season') + ' ' + model.season : '', 'ps-season'))
+  return row
+}
+
+// Reference line (week code and dates), then what only applies on some sheets: the filters in force and unsaved changes.
+// A filter that only selects the page's own entity (a coach's sheet is built with a coach filter) is the title already.
+function details(document, model, t, own = []) {
+  const lines = [element(document, 'p', model.reference, 'ps-ref')]
+  const extra = [model.unsaved && t('Unsaved changes'), ...model.filters.filter(name => !own.includes(name))].filter(Boolean)
+  if (extra.length) lines.push(element(document, 'p', extra.join(' · '), 'ps-filters'))
+  return lines
+}
+
 // Renders the model with textContent only. Each lane is its own table, so its
 // title and day headers repeat on every page it spans. Header and body are
 // both seven columns wide.
+// Compact sheet: one general head, then a table per lane titled with the lane. Individualised page (one lane,
+// an entity): the lane's name is the page title, and the whole head sits in the table header, so it is printed
+// once on the first page and repeated, for identification, if the table runs onto another.
 export function renderSheet(document, model, t) {
   const sheet = element(document, 'div', '', 'ps-sheet')
-  const head = element(document, 'div', '', 'ps-head')
-  head.append(element(document, 'p', 'Axel', 'ps-brand'))
-  head.append(element(document, 'h1', model.title))
-  head.append(element(document, 'p', [model.season && t('Season') + ' ' + model.season, model.period, model.timezone]
-    .filter(Boolean).join(' · ')))
-  head.append(element(document, 'p', [model.status, model.unsaved && t('Unsaved changes'),
-    t('Shown') + ' ' + model.shown + ' / ' + model.total].filter(Boolean).join(' · '), 'ps-strong'))
-  head.append(element(document, 'p', [model.view, ...model.filters].join(' · ')))
-  head.append(element(document, 'p', t('Unofficial demonstrator. This sheet is not an official planning.'), 'ps-note'))
-  head.append(element(document, 'p', t('Printed') + ' ' + model.printedAt, 'ps-note'))
-  sheet.append(head)
+  const identity = model.coach?.label ?? model.entity
+  if (!identity) {
+    const head = element(document, 'div', '', 'ps-head')
+    head.append(bar(document, model, t), element(document, 'h1', model.title), ...details(document, model, t))
+    sheet.append(head)
+  }
 
   for (const lane of model.lanes) {
     // A lane carries a tier only on a fitted (individualised) page; without one the table is unchanged.
@@ -179,22 +201,17 @@ export function renderSheet(document, model, t) {
     table.append(colgroup)
     const thead = element(document, 'thead')
     const titleRow = element(document, 'tr')
-    const title = element(document, 'th', lane.title, 'ps-lane-title')
+    let title
+    if (identity) {
+      title = element(document, 'th', '', 'ps-page-head')
+      title.append(bar(document, model, t), element(document, 'h1', identity, 'ps-lane-title'),
+        element(document, 'p', model.titleOne, 'ps-context'), ...details(document, model, t, [identity, lane.title]))
+    } else title = element(document, 'th', lane.title, 'ps-lane-title')
     title.colSpan = 7
     titleRow.append(title)
     const dayRow = element(document, 'tr')
     for (const day of model.days) dayRow.append(element(document, 'th', day, 'ps-day'))
-    // Coach sheets and individualised pages repeat the entity, the seasonal code and the dates on continuation pages.
-    const rows = [titleRow]
-    const identity = model.coach?.label ?? model.entity
-    if (identity) {
-      const meta = element(document, 'th', [identity, model.title, model.period].join(' · '), 'ps-meta')
-      meta.colSpan = 7
-      const metaRow = element(document, 'tr')
-      metaRow.append(meta)
-      rows.push(metaRow)
-    }
-    thead.append(...rows, dayRow)
+    thead.append(titleRow, dayRow)
     table.append(thead)
     const tbody = element(document, 'tbody')
     const row = element(document, 'tr')
@@ -221,13 +238,12 @@ export function renderSheet(document, model, t) {
   }
 
   sheet.append(element(document, 'p', [
-    t('Lines read: groups — coaches.'),
+    model.legend,
     t('Unlabelled entries are group lessons.'),
-    model.coach ? t('This sheet covers the whole week for one coach.') : t('Only the current view and filters are printed.'),
     t('Cancelled activities are not shown.'),
-    t('Private-lesson participants are shown as first name and initial of the surname.'),
-    t('Observed schedules do not confirm allocations or availability.')
-  ].join(' · '), 'ps-foot'))
+    t('Private-lesson participants are shown as first name and initial of the surname.')
+  ].filter(Boolean).join(' '), 'ps-foot'))
+  sheet.append(element(document, 'p', t('Issued') + ' ' + model.printedAt, 'ps-issued'))
   return sheet
 }
 

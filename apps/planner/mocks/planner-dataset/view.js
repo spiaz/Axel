@@ -654,7 +654,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   const period = weekly ? dayLabel(week, 0) + ' – ' + dayLabel(week, 6) : dayLabel(week, day)
   bar.append(element('h1', period + ' · ' + t('Seasonal week') + ' ' + week.code),
     element('div', '', 'push'))
-  if (week.status === 'draft') bar.append(element('b', t('Draft'), 'tag orange'))
+  if (week.status === 'draft') bar.append(element('b', t('Working week'), 'tag orange'))
   if (index.weeks.length > 2) {
     const ordered = [...index.weeks].sort((a, b) => a.dateStart.localeCompare(b.dateStart))
     const position = ordered.findIndex(entry => entry.code === week.code)
@@ -668,7 +668,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
     const select = element('select')
     select.setAttribute('aria-label', t('Week'))
     for (const entry of ordered) {
-      const option = element('option', [entry.code, entry.dateStart, entry.status === 'draft' && t('Draft')].filter(Boolean).join(' · '))
+      const option = element('option', [entry.code, entry.dateStart, entry.status === 'draft' && t('Working week')].filter(Boolean).join(' · '))
       option.value = entry.code
       select.append(option)
     }
@@ -690,7 +690,7 @@ export function show(state, main, dialog, navigate, render = () => {}) {
   const printInput = () => ({ week, season: bundle.season, timezone: bundle.timezone, all, options,
     lists: ctx.lists, resources, dirty: Boolean(state.editor?.dirty),
     locale: language === 'fr' ? 'fr-CH' : 'en-GB',
-    printedAt: new Date().toLocaleString(language === 'fr' ? 'fr-CH' : 'en-GB', { timeZone: bundle.timezone }) })
+    printedAt: new Date().toLocaleDateString(language === 'fr' ? 'fr-CH' : 'en-GB', { timeZone: bundle.timezone }) })
   const pdfMenu = printMenu(document, {
     label: 'PDF',
     // Independent options, read when an action runs. The pagination label names the entity of the view.

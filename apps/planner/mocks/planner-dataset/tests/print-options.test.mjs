@@ -68,7 +68,8 @@ test('defaults leave the sheet strictly unchanged: no tier, no entity, no page r
     assert.ok(model.lanes.every(lane => !('tier' in lane)) && !('entity' in model))
     const sheet = renderSheet(page().document, model, fr)
     assert.ok(tables(sheet).every(table => table.className === 'ps-lane'))
-    assert.equal(sheet.nodes().some(node => node.className === 'ps-meta'), false)
+    assert.equal(sheet.nodes().some(node => node.className === 'ps-meta' || node.className === 'ps-page-head'), false)
+    assert.equal(sheet.nodes().filter(node => node.tag === 'h1').length, 1, 'one general title')
   }
   // Coach sheets with explicit default settings equal the ones without settings.
   assert.deepEqual(coachSheets(inputOf('coaches'), fr, dayLabel, { ...PRINT_DEFAULTS }), coachSheets(inputOf('coaches'), fr, dayLabel))
@@ -135,8 +136,8 @@ test('orientation is CSP-safe and has one @page rule at a time: static sheets, n
     const css = read(file)
     assert.equal((css.match(/@page/g) ?? []).length, 1, file + ': one @page, unnamed')
     assert.match(css, new RegExp('@page\\{size:A4 ' + size + ';' + margins.replace(/[.]/g, '\\.')))
-    assert.match(css, /@bottom-left\{content:"[^"]*Démonstrateur non officiel/)
-    assert.match(css, /@bottom-right\{content:counter\(page\) " \/ " counter\(pages\)/)
+    assert.doesNotMatch(css, /@bottom-left|Démonstrateur|demonstrator/i)
+    assert.match(css, /@bottom-right\{content:counter\(page\) "\/" counter\(pages\)/)
   }
   const common = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, '')
   assert.ok(!/@page|\bpage:/.test(common), 'the common styles hold no page rule, no page name')
@@ -173,29 +174,33 @@ test('individualised pagination: one sheet per lane in every view, each starting
   }
 })
 
-test('individualised pages repeat the entity, the seasonal code and the dates as the coach sheets do', () => {
+test('an individualised page is titled with its entity, then the context, the seasonal code and the dates, in the repeating header', () => {
   const [first] = individualSheets(inputOf('groups'), fr, dayLabel)
   const sheet = renderSheet(page().document, first, fr)
-  const meta = sheet.nodes().find(node => node.className === 'ps-meta')
-  assert.equal(meta.textContent, [first.lanes[0].title, first.title, first.period].join(' · '))
-  assert.ok(sheet.nodes().some(node => node.textContent === fr('Only the current view and filters are printed.') || String(node.textContent).includes(fr('Only the current view and filters are printed.'))))
-  assert.equal(String(sheet.nodes().map(node => node.textContent).join(' ')).includes(fr('This sheet covers the whole week for one coach.')), false)
+  const thead = sheet.nodes().find(node => node.tag === 'thead')
+  const h1 = thead.nodes().filter(node => node.tag === 'h1')
+  assert.deepEqual(h1.map(node => node.textContent), [first.lanes[0].title])
+  assert.equal(h1[0].className, 'ps-lane-title')
+  assert.deepEqual(thead.nodes().filter(node => ['ps-bar', 'ps-context', 'ps-ref'].includes(node.className)).map(node => node.className), ['ps-bar', 'ps-context', 'ps-ref'])
+  assert.ok(thead.nodes().some(node => node.className === 'ps-context' && node.textContent === 'Planning des entraînements'))
+  assert.ok(thead.nodes().some(node => node.className === 'ps-ref' && node.textContent === first.reference))
+  assert.ok(thead.nodes().some(node => node.className === 'ps-brand' && node.textContent === 'Axel'))
+  assert.equal(sheet.nodes().filter(node => node.tag === 'h1').length, 1, 'the title is printed once')
+  assert.equal(sheet.nodes().some(node => node.className === 'ps-meta'), false)
 })
 
-test('group pages name only their own group; every coach of a shared session stays listed', () => {
+test('group pages carry the group as title only; every coach of a shared session stays listed', () => {
   const sheets = individualSheets(inputOf('groups'), fr, dayLabel)
-  const names = new Set(bundle.references?.groups?.map?.(group => group.name) ?? [])
+  const names = new Set(bundle.groups.map(group => group.name))
+  assert.ok(names.size > 1)
   for (const sheet of sheets) {
     const own = sheet.lanes[0].title
-    for (const box of boxes(sheet)) for (const line of box.lines) {
-      const groups = line.split(' — ')[0]
-      assert.ok(groups === own || groups === fr('Assignment not recorded') || groups === '', `${own}: "${line}"`)
-    }
+    for (const box of boxes(sheet)) for (const line of box.lines)
+      for (const name of names) assert.ok(!line.includes(name) || own === fr('Without group'), `${own}: "${line}" repeats or names a group`)
   }
   const coaches = individualSheets(inputOf('coaches'), fr, dayLabel)
   const compact = sheetModel(inputOf('coaches'), fr, dayLabel)
   assert.deepEqual(coaches.flatMap(s => boxes(s)).map(b => b.lines), boxes(compact).map(b => b.lines), 'coach lines are the compact sheet lines')
-  assert.ok(names.size >= 0)
 })
 
 test('filters and selections are respected, single and multiple', () => {

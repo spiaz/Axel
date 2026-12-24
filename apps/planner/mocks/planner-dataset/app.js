@@ -89,12 +89,10 @@ function render() {
 function localise(lang) {
   language = lang
   document.documentElement.lang = lang
-  document.title = 'Axel · ' + t('Planner preview')
+  document.title = 'Axel · ' + t('Schedule')
   source.textContent = t(sourceLabel)
-  const demo = document.querySelector('#demo')
-  if (demo) demo.textContent = t('Demonstrator — Unofficial schedule.')
   dialog.setAttribute('aria-label', t('Activity details'))
-  form.querySelector('h1').textContent = t('Planner preview')
+  form.querySelector('h1').textContent = t('Schedule')
   form.querySelector('#prompt').textContent = t('Temporary access code from the server terminal')
   form.querySelector('button').textContent = t('Open schedule')
   if (logout) logout.textContent = t('Sign out')
